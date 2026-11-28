@@ -1,6 +1,6 @@
 # Village Command
 
-**Run your guild from one window.** Village Command is a guild overview and progression suite: see everyone who's online, plan events with signups and attendance, post bounties, manage the roster with notes and officer notes, promote and demote one member or fifty at once (Classic Era only), and watch the guild grow with progression tracking and fun stats. It also brings your other guild addons, **[GuildForge](https://www.curseforge.com/wow/addons/guild-forge-guild-profession-tracker)** and **[Un-Ninja Bank](https://www.curseforge.com/wow/addons/un-ninja-bank-guild-bank-sharing)**, into the same window.
+**Run your guild from one window.** Village Command is a guild overview and progression suite: see everyone who's online, plan events with signups and attendance, post bounties, manage the roster with notes and officer notes, promote and demote one member or fifty at once (Classic Era only), and watch the guild grow with progression tracking and fun stats. It also brings your other guild addons, **[GuildForge](https://www.curseforge.com/wow/addons/guild-forge-guild-profession-tracker)** and **[GuildHold](https://www.curseforge.com/wow/addons/un-ninja-bank-guild-bank-sharing)**, into the same window.
 
 Built for **WoW Forever**, and also works on **Classic Era** and **Retail**.
 
@@ -129,13 +129,13 @@ History is recorded by your client as it sees the roster, so Progression and Fun
 
 ![Fun Stats: peak online, busiest hour, hot spot, rarest class, superlatives and online by hour](docs/screenshots/fun-stats.webp)
 
-### With GuildForge and Un-Ninja Bank
+### With GuildForge and GuildHold
 Both are optional. When they're installed:
 
 - **[GuildForge](https://www.curseforge.com/wow/addons/guild-forge-guild-profession-tracker)**: a **Professions** page with each profession's members, top skill and online crafters, a list of crafters online now, and professions in every member's tooltip.
-- **[Un-Ninja Bank](https://www.curseforge.com/wow/addons/un-ninja-bank-guild-bank-sharing)**: a **Guild Bank** page with bank gold and its 14-day history, bank toons and tabs, and open requests, with buttons straight to the bank's Requests, Ledger and Goals. Bank toons are tagged in the roster.
+- **[GuildHold](https://www.curseforge.com/wow/addons/un-ninja-bank-guild-bank-sharing)**: a **Guild Bank** page with bank gold and its 14-day history, bank toons and tabs, and open requests, with buttons straight to the bank's Requests, Ledger and Goals. Bank toons are tagged in the roster.
 
-The **GuildForge** and **Un-Ninja Bank** buttons at the top of the window open those addons directly.
+The **GuildForge** and **GuildHold** buttons at the top of the window open those addons directly.
 
 ## Commands
 
@@ -163,7 +163,7 @@ The **GuildForge** and **Un-Ninja Bank** buttons at the top of the window open t
 
 ## Discord companion
 
-`companion/villagecommand_discord.py` puts Village Points on Discord. It works like the Un-Ninja Bank companion: WoW addons can't reach the internet, and SavedVariables are only written when you **log out or `/reload`**. The script reads that file and posts through Discord webhooks:
+`companion/villagecommand_discord.py` puts Village Points on Discord. It works like the GuildHold companion: WoW addons can't reach the internet, and SavedVariables are only written when you **log out or `/reload`**. The script reads that file and posts through Discord webhooks:
 
 - **Standings:** one message, kept up to date. It shows everyone's Village Points, Loot Points, priority and raids, worked out exactly as the addon does, plus the top of the Renown board.
 - **Raids:** each settled raid is posted once, with its bosses and who earned what. The post is edited if officers settle it again.
@@ -197,7 +197,7 @@ The addon folder must be named `VillageCommand`. Copy or link this repository in
 
 ## Tests
 
-`tests/run_tests.py` runs the addon in a stand-in WoW environment with a simulated guild (WoW's Lua 5.1, through lupa): loading, every page, filters, mass promote / demote / set rank, mass notes, progression tracking, the GuildForge and Un-Ninja Bank pages, WoW Forever names, and a whole raid night of Village Points (six clients, a disconnect, a tampered report, loot, decay, catch-up), recruits read from the guild event log and shared, checked against the Discord companion's numbers.
+`tests/run_tests.py` runs the addon in a stand-in WoW environment with a simulated guild (WoW's Lua 5.1, through lupa): loading, every page, filters, mass promote / demote / set rank, mass notes, progression tracking, the GuildForge and GuildHold pages, WoW Forever names, and a whole raid night of Village Points (six clients, a disconnect, a tampered report, loot, decay, catch-up), recruits read from the guild event log and shared, checked against the Discord companion's numbers.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install lupa && .venv/bin/python tests/run_tests.py

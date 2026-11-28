@@ -2,6 +2,11 @@
 
 All notable changes to Village Command are listed here.
 
+## [Unreleased]
+
+### Changed
+- Un-Ninja Bank is now called **GuildHold**: the button, the Guild Bank page, tooltips and messages use the new name. It works as before.
+
 ## [1.3.1] - 2026-11-26
 
 ### Added
