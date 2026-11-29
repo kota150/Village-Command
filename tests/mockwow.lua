@@ -53,7 +53,7 @@ local function newObj(kind,name,parent)
   end})
 end
 KNOWN_EVENTS={}
-for _,e in ipairs({'ADDON_ACTION_FORBIDDEN','ADDON_ACTION_BLOCKED','PLAYER_LOGIN','PLAYER_ENTERING_WORLD','PLAYER_GUILD_UPDATE','GUILD_ROSTER_UPDATE','GUILD_RANKS_UPDATE','GUILD_MOTD','PLAYER_REGEN_ENABLED','ENCOUNTER_END','BOSS_KILL','GUILD_EVENT_LOG_UPDATE'}) do KNOWN_EVENTS[e]=true end
+for _,e in ipairs({'ADDON_ACTION_FORBIDDEN','ADDON_ACTION_BLOCKED','PLAYER_LOGIN','PLAYER_ENTERING_WORLD','PLAYER_GUILD_UPDATE','GUILD_ROSTER_UPDATE','GUILD_RANKS_UPDATE','GUILD_MOTD','PLAYER_REGEN_ENABLED','ENCOUNTER_END','BOSS_KILL','GUILD_EVENT_LOG_UPDATE','PLAYER_EQUIPMENT_CHANGED','GET_ITEM_INFO_RECEIVED'}) do KNOWN_EVENTS[e]=true end
 function CreateFrame(kind,name,parent,template)
   local f=newObj(kind,name,parent); frames[#frames+1]=f
   if type(template)=='string' and template:find('Secure') then f.__protected=true end
@@ -155,6 +155,24 @@ function GetItemInfo(id)
   local n=ITEMS[id]
   if n then local lv=ITEM_LEVELS[id] or {}; return n,'|cffffffff|Hitem:'..id..'::::::::60:::::|h['..n..']|h|r',4,lv[1],60,'Armor','Cloth',1,lv[2] end
 end
+-- Gear: GEAR[slot name]=item id (the item needs ITEMS and ITEM_LEVELS). NO_RANGED_SLOT: retail's slots.
+GEAR=GEAR or {}
+local SLOT_IDS={HeadSlot=1,NeckSlot=2,ShoulderSlot=3,ShirtSlot=4,ChestSlot=5,WaistSlot=6,LegsSlot=7,FeetSlot=8,WristSlot=9,HandsSlot=10,
+  Finger0Slot=11,Finger1Slot=12,Trinket0Slot=13,Trinket1Slot=14,BackSlot=15,MainHandSlot=16,SecondaryHandSlot=17,RangedSlot=18,TabardSlot=19}
+function GetInventorySlotInfo(name)
+  if name=='RangedSlot' and NO_RANGED_SLOT then error('Invalid inventory slot') end
+  local id=SLOT_IDS[name]
+  if not id then error('Invalid inventory slot') end
+  return id
+end
+function GetInventoryItemLink(unit,slot)
+  if unit~='player' then return nil end
+  for name,id in pairs(SLOT_IDS) do
+    if id==slot and GEAR[name] then return '|cffa335ee|Hitem:'..GEAR[name]..'::::::::60:::::|h[x]|h|r' end
+  end
+end
+CharacterModelFrame=nil
+PaperDollFrame=nil
 function GetItemIcon() return 'Interface\\Icons\\INV_Ingot_Thorium' end
 CHAT={}
 function SendChatMessage(text,channel) if #text>255 then error('chat message too long') end CHAT[#CHAT+1]={text,channel} end

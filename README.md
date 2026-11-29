@@ -31,6 +31,11 @@ The whole guild in one fast list: class-colored names, level, rank, zone (or how
 - **Filter** to online only, one rank, a level range, or members away 14, 30 or 90+ days. Click a column to sort.
 - **Click a member** to see their notes and rank below the list. On **Classic Era** you can edit the notes there and promote or demote; on **WoW Forever** they're read-only (use the guild window). **Right-click** to whisper or invite (and on Classic Era, promote, demote or tick them).
 
+### Item level
+Your **average item level** shows on the character screen (Classic Era and WoW Forever; retail already shows its own), and every guildmate's shows in their **roster tooltip**. It's worked out like the game's: the average over every gear slot except shirt and tabard, with an empty slot counting as 0 and a two-hander counting for both hands.
+
+Only your own game can see your gear, so each Village Command tells the guild its own item level at login and after a gear change (once the change settles, and only if the number moved). A guildmate logging in asks, and one guildmate answers with everyone's it knows. Guildmates without Village Command don't have one. A tooltip says how old the number is when it's more than a day old.
+
 ### Mass promote, demote and notes (Classic Era only)
 Tick members, shift-click a range, or tick everyone the filters show, then:
 
@@ -197,7 +202,7 @@ The addon folder must be named `VillageCommand`. Copy or link this repository in
 
 ## Tests
 
-`tests/run_tests.py` runs the addon in a stand-in WoW environment with a simulated guild (WoW's Lua 5.1, through lupa): loading, every page, filters, mass promote / demote / set rank, mass notes, progression tracking, the GuildForge and GuildHold pages, WoW Forever names, and a whole raid night of Village Points (six clients, a disconnect, a tampered report, loot, decay, catch-up), recruits read from the guild event log and shared, checked against the Discord companion's numbers.
+`tests/run_tests.py` runs the addon in a stand-in WoW environment with a simulated guild (WoW's Lua 5.1, through lupa): loading, every page, filters, mass promote / demote / set rank, mass notes, progression tracking, the GuildForge and GuildHold pages, WoW Forever names, and a whole raid night of Village Points (six clients, a disconnect, a tampered report, loot, decay, catch-up), recruits read from the guild event log and shared, item levels worked out and shared, checked against the Discord companion's numbers.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install lupa && .venv/bin/python tests/run_tests.py

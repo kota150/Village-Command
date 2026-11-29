@@ -1,0 +1,221 @@
+-- Village Command - item level: your average item level on the character screen, and every guildmate's in
+-- their roster tooltip.
+--
+-- Your own is worked out from what you're wearing, like the game's: the average over every gear slot (shirt
+-- and tabard left out), an empty slot counting as 0 and a two-hander counting for both hands. Only your own
+-- client can see your gear, so each Village Command tells the guild its own item level: at login and when the
+-- gear changes. A guildmate logging in asks, and one guildmate answers with everyone's it knows, so tooltips
+-- fill in without waiting. Your own word about yourself always beats what someone passed on.
+local _,VC=...
+if type(VC)~='table' then VC=VC_NS or {} end
+local now,later,DAY=VC.now,VC.later,VC.DAY
+local T,F=VC.to36,VC.from36
+-- Values passed on are kept and shared for this long since the guildmate last said so themselves.
+local KEEP=60*DAY
+-- Gear changes come in bursts (swapping a set): wait this long after the last one before telling the guild.
+local SETTLE=10
+
+VC.ilvlSync={received=0,merged=0,sent=0,lastDump=0,lastBegin=0}
+
+-- The gear slots, by name (the numbers differ between versions of the game). Shirt and tabard don't count.
+local SLOTS={'HeadSlot','NeckSlot','ShoulderSlot','BackSlot','ChestSlot','WristSlot','HandsSlot','WaistSlot','LegsSlot',
+  'FeetSlot','Finger0Slot','Finger1Slot','Trinket0Slot','Trinket1Slot','MainHandSlot','SecondaryHandSlot','RangedSlot'}
+local TWO_HAND={INVTYPE_2HWEAPON=true,INVTYPE_RANGED=true,INVTYPE_RANGEDRIGHT=true}
+local slotIds
+local function slots()
+  if slotIds then return slotIds end
+  local list={}
+  for _,name in ipairs(SLOTS) do
+    local ok,id=pcall(GetInventorySlotInfo,name)
+    if ok and type(id)=='number' then list[#list+1]={name=name,id=id} end
+  end
+  if #list>0 then slotIds=list end
+  return list
+end
+local function itemLevel(link)
+  if not link then return nil end
+  if C_Item and C_Item.GetDetailedItemLevelInfo then
+    local ok,lv=pcall(C_Item.GetDetailedItemLevelInfo,link)
+    if ok and tonumber(lv) and lv>0 then return lv end
+  end
+  local lv=select(4,GetItemInfo(link))
+  return tonumber(lv)
+end
+-- Your average item level, and whether every item was known (the game may not have loaded an item yet).
+function VC.myItemLevel()
+  if not (GetInventoryItemLink and GetInventorySlotInfo and GetItemInfo) then return nil end
+  local list=slots()
+  if #list==0 then return nil end
+  local total,count,complete=0,0,true
+  local twoHand,offHand=false,false
+  local lv={}
+  for _,s in ipairs(list) do
+    local link=GetInventoryItemLink('player',s.id)
+    if VC.isSecret(link) then return nil end
+    if link then
+      local l=itemLevel(link)
+      if not l then complete=false end
+      lv[s.name]=l or 0
+      if s.name=='MainHandSlot' and TWO_HAND[select(9,GetItemInfo(link)) or ''] then twoHand=true end
+      if s.name=='SecondaryHandSlot' then offHand=true end
+    end
+  end
+  for _,s in ipairs(list) do
+    total=total+(lv[s.name] or 0); count=count+1
+  end
+  -- A two-hander with nothing in the off hand fills both hands.
+  if twoHand and not offHand then total=total+(lv.MainHandSlot or 0) end
+  if count==0 or total==0 then return nil end
+  return total/count,complete
+end
+function VC.fmtItemLevel(v) return v and string.format('%.1f',v):gsub('%.0$','') or '?' end
+
+-- Saved per guild: il[member id]={v=item level, t=when they said so, self=true if they told us themselves}.
+function VC.ilvlData()
+  local g=VC.guildData()
+  if not g then return nil end
+  g.il=g.il or {}
+  return g.il
+end
+-- A guildmate's item level and when it's from; your own is always worked out fresh.
+function VC.itemLevelOf(id)
+  if id and id==VC.myId() then
+    local v=VC.myItemLevel()
+    if v then return v,now() end
+  end
+  local d=VC.ilvlData()
+  local rec=d and d[id or '']
+  if rec then return rec.v,rec.t end
+end
+function VC.ilvlMemberLines(tip,m)
+  local v,t=VC.itemLevelOf(m.id)
+  if not v then return end
+  local age=now()-t
+  tip:AddLine('Item level '..VC.fmtItemLevel(v)..(age>DAY and ('  |cff909090('..VC.agoText(age)..')|r') or ''),1,.82,0)
+end
+
+-- The character screen ----------------------------------------------------------------------------
+-- Retail shows the item level itself; elsewhere a line goes on the character model.
+local label
+function VC.updateCharacterItemLevel()
+  if not label then return end
+  local v,complete=VC.myItemLevel()
+  label:SetText(v and ('Item Level |cffffffff'..VC.fmtItemLevel(v)..'|r'..(complete and '' or '|cff909090*|r')) or '')
+end
+function VC.makeCharacterItemLevel()
+  if label or VC.flavor=='retail' then return end
+  local parent=_G.CharacterModelFrame or _G.CharacterModelScene or _G.PaperDollFrame
+  if not (parent and parent.CreateFontString) then return end
+  label=parent:CreateFontString(nil,'OVERLAY','GameFontNormal')
+  label:SetPoint('TOPLEFT',parent,'TOPLEFT',4,-4)
+  label:SetJustifyH('LEFT')
+  VC.ilvlLabel=label
+  local host=_G.PaperDollFrame or parent
+  if host.HookScript then host:HookScript('OnShow',VC.updateCharacterItemLevel) end
+  VC.updateCharacterItemLevel()
+end
+
+-- Sharing -----------------------------------------------------------------------------------------
+-- L|<item level x10>       my own, now (L|<x10>|? also asks for everyone's)
+-- L|B, L|D|id~x10~time;... everyone's I know, L|Z: one guildmate's answer to someone logging in
+local function send(line) if VC.syncOn() then VC.syncQueue(line); VC.ilvlSync.sent=VC.ilvlSync.sent+1 end end
+local lastSent
+function VC.sendItemLevel(ask)
+  local v=VC.myItemLevel()
+  if not (v and VC.syncOn()) then return false end
+  local x10=math.floor(v*10+.5)
+  if not ask and lastSent==x10 then return false end
+  lastSent=x10
+  send('L|'..x10..(ask and '|?' or ''))
+  return true
+end
+function VC.sendItemLevels()
+  local d=VC.ilvlData()
+  if not d then return end
+  local sy=VC.ilvlSync
+  local list={}
+  for id,rec in pairs(d) do
+    if VC.byId[id] and rec.t>now()-KEEP then list[#list+1]=id..'~'..math.floor(rec.v*10+.5)..'~'..T(rec.t) end
+  end
+  -- And our own, worked out fresh.
+  local mine,me=VC.myItemLevel(),VC.myId()
+  if mine and me then list[#list+1]=me..'~'..math.floor(mine*10+.5)..'~'..T(now()) end
+  table.sort(list)
+  send('L|B')
+  local line=''
+  for _,piece in ipairs(list) do
+    if #line>0 and #line+#piece+1>236 then send('L|D|'..line); line='' end
+    line=(#line>0) and (line..';'..piece) or piece
+  end
+  if #line>0 then send('L|D|'..line) end
+  sy.lastDump=now()
+end
+local function store(id,v,t,self)
+  local d=VC.ilvlData()
+  if not (d and id and VC.byId[id] and v and v>0 and v<2000) then return false end
+  local old=d[id]
+  if not self then
+    -- Passed on: only fills a gap or brings something newer, and never over what they told us themselves.
+    if old and (old.t>=t or (old.self and old.t>t-600)) then return false end
+    if id==VC.myId() then return false end
+  end
+  if old and old.v==v and old.self==(self or nil) and math.abs(old.t-t)<3600 then old.t=math.max(old.t,t); return false end
+  d[id]={v=v,t=t,self=self or nil}
+  return true
+end
+function VC.ilvlMessage(rest,senderId)
+  local sy=VC.ilvlSync
+  sy.received=sy.received+1
+  local x10,ask=(rest or ''):match('^(%d+)(|?%??)$')
+  local did=false
+  if x10 then
+    did=store(senderId,tonumber(x10)/10,now(),true)
+    -- Someone just logged in: one guildmate answers with everyone's (whoever goes first; the rest stay quiet).
+    if ask=='|?' and now()-sy.lastDump>60 then
+      later(3+math.random()*8,function()
+        if now()-sy.lastBegin<30 or now()-sy.lastDump<60 then return end
+        VC.sendItemLevels()
+      end)
+    end
+  elseif rest=='B' then
+    sy.lastBegin=now()
+  else
+    local body=rest:match('^D|(.*)$')
+    for id,v,t in (body or ''):gmatch('([^~;]+)~(%d+)~(%w+)') do
+      t=F(t)
+      if t and t>1000000000 and t<=now()+600 and t>now()-KEEP and store(id,tonumber(v)/10,t,false) then did=true; sy.merged=sy.merged+1 end
+    end
+  end
+  if did then VC.requestRedraw() end
+end
+function VC.ilvlStatus()
+  local sy=VC.ilvlSync
+  local d=VC.ilvlData()
+  local n=0
+  if d then for id in pairs(d) do if VC.byId[id] then n=n+1 end end end
+  local v,complete=VC.myItemLevel()
+  return string.format('item level: yours %s%s; %d guildmates known; %d messages received, %d passed on, %d sent',
+    VC.fmtItemLevel(v),(v and not complete) and ' (some items not loaded yet)' or '',n,sy.received,sy.merged,sy.sent)
+end
+
+-- Timing ------------------------------------------------------------------------------------------
+local changedAt
+function VC.ilvlLogin()
+  later(2,VC.makeCharacterItemLevel)
+  -- Items load a little after login; say it (and ask for everyone's) once they have.
+  later(18,function() VC.sendItemLevel(true) end)
+end
+-- Out of combat and instances: once the gear has settled after a change, tell the guild if it moved.
+function VC.ilvlTick()
+  if changedAt and now()-changedAt>=SETTLE then
+    changedAt=nil
+    VC.sendItemLevel(false)
+  end
+end
+local gearFrame=CreateFrame('Frame')
+for _,event in ipairs({'PLAYER_EQUIPMENT_CHANGED','GET_ITEM_INFO_RECEIVED'}) do pcall(gearFrame.RegisterEvent,gearFrame,event) end
+gearFrame:SetScript('OnEvent',function(_,event)
+  if not VC.ready then return end
+  if event=='PLAYER_EQUIPMENT_CHANGED' then changedAt=now() end
+  pcall(VC.updateCharacterItemLevel)
+end)

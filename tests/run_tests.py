@@ -1383,6 +1383,84 @@ def main():
     E.tick(1)
     check('recruits: no guild log in the game is fine', len(E.vc.recruiters()) == 0)
 
+    # Item level: your own on the character screen, everyone's in the roster tooltip ----------------------
+    GEAR = """ITEMS[1001]="Helm"; ITEMS[1002]="Sword"; ITEMS[1003]="Greatsword"; ITEMS[1004]="Ring"
+      ITEM_LEVELS[1001]={66,"INVTYPE_HEAD"}; ITEM_LEVELS[1002]={70,"INVTYPE_WEAPON"}; ITEM_LEVELS[1003]={68,"INVTYPE_2HWEAPON"}; ITEM_LEVELS[1004]={60,"INVTYPE_FINGER"}
+      GEAR={HeadSlot=1001,MainHandSlot=1002,Finger0Slot=1004,ShirtSlot=1004,TabardSlot=1004}
+      PaperDollFrame=CreateFrame("Frame"); CharacterModelFrame=CreateFrame("Frame")"""
+    icrew = [('Thrag', 1), ('Mira', 3), ('Kesh', 3)]
+    def i_client(name, rank, setup=''):
+        others = ','.join('{"%s",%d,60}' % (n, r) for n, r in icrew if n != name)
+        c = Client('PLAYER="%s"; MY_RANK=%d; EXTRA_MEMBERS={%s}' % (name, rank, others))
+        c.run(GEAR + ';' + setup)
+        return c
+    IA = i_client('Thrag', 1)
+    v = IA.vc.myItemLevel()
+    v = v[0] if isinstance(v, tuple) else v
+    check('ilvl: averaged over 17 slots, shirt and tabard left out, empty slots as 0', v is not None and abs(v - (66 + 70 + 60) / 17) < 1e-9, v)
+    IA.run('GEAR.MainHandSlot=1003')
+    v = IA.vc.myItemLevel()
+    v = v[0] if isinstance(v, tuple) else v
+    check('ilvl: a two-hander counts for both hands', abs(v - (66 + 68 * 2 + 60) / 17) < 1e-9, v)
+    IA.run('GEAR.SecondaryHandSlot=1004')
+    v = IA.vc.myItemLevel()
+    v = v[0] if isinstance(v, tuple) else v
+    check('ilvl: but not with something in the off hand', abs(v - (66 + 68 + 60 + 60) / 17) < 1e-9, v)
+    IA.run('GEAR.SecondaryHandSlot=nil; GEAR.MainHandSlot=1002')
+    R = i_client('Mira', 3, 'NO_RANGED_SLOT=true')
+    v = R.vc.myItemLevel()
+    v = v[0] if isinstance(v, tuple) else v
+    check('ilvl: 16 slots where there\'s no ranged slot', abs(v - (66 + 70 + 60) / 16) < 1e-9, v)
+    IB = i_client('Mira', 3)
+    IC = i_client('Kesh', 3)
+    IB.run('GEAR={HeadSlot=1003}')
+    for c in (IA, IB, IC):
+        c.tick(20)
+    inet = Guild(IA, IB)
+    inet.pump(30)
+    def known(c, name):
+        r = c.vc.itemLevelOf(c.vc.nameId(name))
+        return round(r[0], 1) if isinstance(r, tuple) and r[0] is not None else None
+    check('ilvl: guildmates hear each other\'s', known(IA, 'Mira') == 4.0 and known(IB, 'Thrag') == round((66 + 70 + 60) / 17, 1), (known(IA, 'Mira'), known(IB, 'Thrag')))
+    # Kesh logs in later: one guildmate answers with everyone's.
+    inet.clients.append(IC)
+    joined = len(inet.delivered)
+    IC.vc.sendItemLevel(True)
+    inet.pump(30)
+    check('ilvl: a guildmate logging in later gets everyone\'s', known(IC, 'Mira') == 4.0 and known(IC, 'Thrag') is not None, (known(IC, 'Mira'), known(IC, 'Thrag')))
+    dumps = [m for _, m in inet.delivered[joined:] if m.startswith('L|B')]
+    check('ilvl: only one guildmate answers', len(dumps) == 1, dumps)
+    # A gear change is sent once it settles, and only if the number moved.
+    before = len(inet.delivered)
+    IB.run('GEAR={HeadSlot=1003,Finger0Slot=1004}')
+    IB.fire('PLAYER_EQUIPMENT_CHANGED', 11, False)
+    inet.pump(5)
+    check('ilvl: not sent while gear is still changing', not any(m.startswith('L|') for _, m in inet.delivered[before:]))
+    inet.pump(10)
+    check('ilvl: sent once it settles', known(IA, 'Mira') == round((68 + 60) / 17, 1), known(IA, 'Mira'))
+    before = len(inet.delivered)
+    IB.fire('PLAYER_EQUIPMENT_CHANGED', 11, False)
+    inet.pump(15)
+    check('ilvl: nothing sent when it didn\'t move', not any(m.startswith('L|') for _, m in inet.delivered[before:]))
+    # Passed on never beats what someone said themselves.
+    IA.vc.ilvlMessage('D|%s~999~%s' % (IA.vc.nameId('Mira'), IA.vc.to36(IA.g.CLOCK - 60)), IA.vc.nameId('Kesh'))
+    check('ilvl: a relayed value doesn\'t replace their own word', known(IA, 'Mira') == round((68 + 60) / 17, 1))
+    IA.run('local tip={AddLine=function(_,t) ILINES[#ILINES+1]=t end}; ILINES={}; VC_NS.ilvlMemberLines(tip,VC_NS.byId[VC_NS.nameId("Mira")])')
+    check('ilvl: the roster tooltip shows it', any('Item level 7.5' in l for l in IA.g.ILINES.values()), list(IA.g.ILINES.values()))
+    IA.vc.makeCharacterItemLevel()
+    IA.vc.updateCharacterItemLevel()
+    lbl = IA.vc.ilvlLabel
+    check('ilvl: the character screen shows it', lbl is not None and 'Item Level' in lbl.GetText(lbl) and '11.5' in lbl.GetText(lbl), lbl and lbl.GetText(lbl))
+    RT_ = Client('INTERFACE=120107')
+    RT_.run(GEAR)
+    RT_.vc.makeCharacterItemLevel()
+    check('ilvl: not on retail\'s character screen (it has its own)', RT_.vc.ilvlLabel is None)
+    IA.g.SlashCmdList.VILLAGECOMMAND('status')
+    check('ilvl: /vc status reports it', any('item level:' in str(p) for p in IA.g.PRINTED.values()))
+    N = Client()
+    N.tick(20)
+    check('ilvl: no gear API is fine', N.vc.myItemLevel() is None)
+
     # The Discord companion reads the same SavedVariables and gets the same standings.
     import importlib.util
     import json as _json

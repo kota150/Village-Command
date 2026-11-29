@@ -1223,6 +1223,10 @@ function VC.onSyncMessage(msg,sender)
       sy.dumpsTo[senderId]={digest=mine,at=now()}
       later(1+math.random()*3,VC.sendHistory)
     end
+  elseif kind=='L' and VC.ilvlMessage then
+    -- Item levels (ItemLevel.lua): L|...
+    local ok,err=pcall(VC.ilvlMessage,rest,senderId)
+    if not ok then VC.ilvlSync.lastError=tostring(err) end
   elseif kind=='I' and VC.recruitMessage then
     -- Who invited whom (Recruits.lua): I|<kind>|...
     local ok,err=pcall(VC.recruitMessage,rest,senderId)
@@ -2347,6 +2351,7 @@ function VC.memberTooltip(owner,m)
   GameTooltip:SetOwner(owner,'ANCHOR_RIGHT')
   GameTooltip:AddLine(m.short,VC.classColor(m.classFile))
   GameTooltip:AddLine('Level '..m.level..' '..m.class..'  ·  '..m.rank,1,1,1)
+  if VC.ilvlMemberLines then VC.ilvlMemberLines(GameTooltip,m) end
   if m.online then GameTooltip:AddLine('Online'..(m.zone~='' and (' in '..m.zone) or '')..(m.mobile and ' (mobile)' or ''),.3,1,.3)
   else GameTooltip:AddLine('Last online '..VC.agoText(m.away),.6,.6,.6) end
   if m.note~='' then GameTooltip:AddLine('Note: '..m.note,.9,.9,.6,true) end
@@ -4025,6 +4030,7 @@ SlashCmdList.VILLAGECOMMAND=function(message)
     if VC.boardStatus then log(VC.boardStatus(),true) end
     if VC.pointsStatus then log(VC.pointsStatus(),true) end
     if VC.recruitStatus then log(VC.recruitStatus(),true) end
+    if VC.ilvlStatus then log(VC.ilvlStatus(),true) end
     log(string.format('can promote=%s demote=%s public notes=%s officer notes=%s view officer notes=%s; GuildForge=%s; GuildHold=%s',
       tostring(p.promote),tostring(p.demote),tostring(p.publicNote),tostring(p.officerNote),tostring(p.viewOfficer),tostring(VC.hasForge()),tostring(VC.bankAPI()~=nil)),true)
   elseif command=='quiet' then
@@ -4106,6 +4112,7 @@ frame:SetScript('OnEvent',function(_,event,...)
     if VC.boardLogin then VC.boardLogin() end
     if VC.pointsLogin then VC.pointsLogin() end
     if VC.recruitLogin then VC.recruitLogin() end
+    if VC.ilvlLogin then VC.ilvlLogin() end
     log('v'..VERSION..' loaded. Click the guild tabard on the minimap or type /vc to open.')
   elseif not VC.ready then return
   elseif event=='GUILD_ROSTER_UPDATE' or event=='PLAYER_GUILD_UPDATE' or event=='GUILD_RANKS_UPDATE' or event=='PLAYER_ENTERING_WORLD' then
@@ -4136,6 +4143,7 @@ frame:SetScript('OnUpdate',function(_,elapsed)
   if VC.boardTick then VC.boardTick(elapsed) end
   if VC.pointsTick then VC.pointsTick(elapsed) end
   if VC.recruitTick then VC.recruitTick(elapsed) end
+  if VC.ilvlTick then VC.ilvlTick(elapsed) end
   -- Roster updates come in bursts; read it at most every second and a half.
   sinceRead=sinceRead+elapsed
   if rosterDirty and sinceRead>=1.5 then

@@ -56,6 +56,7 @@ Built for **WoW Forever**. Also works on **Classic Era** and **Retail**.
 - **Search** names, notes, officer notes, zones, classes and ranks. **Filter** to online only, one rank, a level range, or members away 14, 30 or 90+ days. Click a column to sort.
 - **Click a member** to see their notes and rank. On **Classic Era** you can edit the notes there and promote or demote; on **WoW Forever** they're read-only (use the guild window). **Right-click** to whisper or invite.
 - Big guilds scroll smoothly: only the rows on screen are drawn.
+- **Item level** in every guildmate's tooltip, shared between guildmates running Village Command, and your own on the character screen (Classic Era and WoW Forever).
 
 ## Mass promote, demote and notes (Classic Era only)
 

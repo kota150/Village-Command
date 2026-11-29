@@ -2,6 +2,14 @@
 
 All notable changes to Village Command are listed here.
 
+## [Unreleased]
+
+### Added
+- **Item level.** Your average item level shows on the character screen on Classic Era and WoW Forever (retail already shows its own).
+  - It's worked out like the game's: every gear slot but shirt and tabard, empty slots as 0, a two-hander counting for both hands.
+  - Every guildmate's item level shows in their roster tooltip. Each Village Command tells the guild its own at login and after a gear change, and a guildmate logging in gets everyone's from one guildmate.
+  - `/vc status` shows yours and how many guildmates' are known.
+
 ## [1.3.3] - 2026-11-29
 
 ### Fixed
