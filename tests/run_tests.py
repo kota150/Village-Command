@@ -1424,6 +1424,26 @@ def main():
                           '--export', exp], capture_output=True, text=True, cwd=tmp)
     check('discord: --export writes CSV files', out.returncode == 0 and len(os.listdir(exp)) == 3, out.stderr[-500:])
 
+    # One send budget shared with GuildForge and GuildHold: the server limits all addon chat together.
+    P = Client()
+    P.tick(30)
+    P.run("""wipe(OUT); THROTTLED=nil; ALLOWANCE=nil
+      for i=1,40 do VC_NS.syncQueue('x|'..i) end
+      OTHER_LEFT,OTHER_SENT=40,0
+      function OTHER_ADDON()
+        if OTHER_LEFT>0 and GuildAddonsSendPace.take('OTHR') then
+          C_ChatInfo.SendAddonMessage('OTHR','y','GUILD'); OTHER_LEFT=OTHER_LEFT-1; OTHER_SENT=OTHER_SENT+1
+        end
+      end""")
+    for _ in range(200):
+        P.tick(0.1)
+        P.run('OTHER_ADDON()')
+    vc_sent = P.lua.eval("(function() local n=0 for _,m in ipairs(OUT) do if m[1]=='VCMD' then n=n+1 end end return n end)()")
+    other_sent = P.g.OTHER_SENT
+    check('pace: addons share one budget and never trip the limit',
+          not P.g.THROTTLED and vc_sent + other_sent <= 8 + 0.9 * 20 + 1 and vc_sent >= 8 and other_sent >= 8
+          and P.lua.eval('GuildAddonsSendPace==VC_NS.pace'), (vc_sent, other_sent, P.g.THROTTLED))
+
     print()
     if failures:
         print(f'{len(failures)} FAILED: ' + ', '.join(failures))

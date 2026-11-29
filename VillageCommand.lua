@@ -972,6 +972,40 @@ function VC.messagingBlocked()
   end
   return false
 end
+-- One send budget shared by Village Command, GuildForge and GuildHold. The server limits all addon chat a
+-- character sends, not each addon's, so separate budgets added up and set off "The number of messages that can
+-- be sent is limited". Whichever addon loads first makes the budget; the others use it. The asker that has
+-- waited longest goes first, so one addon's long sync can't hold up the others.
+local function sharedPace()
+  local P=_G.GuildAddonsSendPace
+  if type(P)=='table' and type(P.take)=='function' then return P end
+  P={budget=8,max=8,rate=0.9,want={}}
+  local function refill()
+    local t=GetTime()
+    if P.at then P.budget=math.min(P.max,P.budget+math.max(0,t-P.at)*P.rate) end
+    P.at=t
+    return t
+  end
+  -- who: the addon (or channel) asking. True means send one message now.
+  function P.take(who)
+    local t=refill()
+    local mine=P.want[who]
+    if not mine or t-mine.seen>1 then mine={since=t}; P.want[who]=mine end
+    mine.seen=t
+    if P.budget<1 then return false end
+    for other,w in pairs(P.want) do
+      if other~=who and t-w.seen<=1 and w.since<mine.since then return false end
+    end
+    P.budget=P.budget-1
+    P.want[who]=nil
+    return true
+  end
+  -- The game said "too fast" anyway: everyone waits for the budget to refill.
+  function P.hold() refill(); P.budget=0 end
+  _G.GuildAddonsSendPace=P
+  return P
+end
+VC.pace=sharedPace()
 function VC.syncQueue(payload) VC.sync.out[#VC.sync.out+1]=payload end
 function VC.syncDrain(elapsed)
   local sy=VC.sync
@@ -979,9 +1013,10 @@ function VC.syncDrain(elapsed)
   if #sy.out==0 or sy.allowance<1 or VC.messagingBlocked() then return end
   local fn=(C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
   if not fn then wipe(sy.out); return end
+  if not VC.pace.take(SYNC_PREFIX) then return end
   local ok,result=pcall(fn,SYNC_PREFIX,sy.out[1],'GUILD')
   -- The game refused it for pace: keep it and try again in a moment. Anything else: drop it.
-  if ok and type(result)=='number' and result~=0 and (result==3 or result==8) then sy.allowance=0; return end
+  if ok and type(result)=='number' and result~=0 and (result==3 or result==8) then sy.allowance=0; VC.pace.hold(); return end
   table.remove(sy.out,1)
   sy.allowance=sy.allowance-1
   sy.sent=sy.sent+1
