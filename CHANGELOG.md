@@ -2,15 +2,13 @@
 
 All notable changes to Village Command are listed here.
 
-## [Unreleased]
+## [1.3.3] - 2026-11-29
 
 ### Added
 - **Item level.** Your average item level shows on the character screen on Classic Era and WoW Forever (retail already shows its own).
   - It's worked out like the game's: every gear slot but shirt and tabard, empty slots as 0, a two-hander counting for both hands.
   - Every guildmate's item level shows in their roster tooltip. Each Village Command tells the guild its own at login and after a gear change, and a guildmate logging in gets everyone's from one guildmate.
   - `/vc status` shows yours and how many guildmates' are known.
-
-## [1.3.3] - 2026-11-29
 
 ### Fixed
 - **Fewer "The number of messages that can be sent is limited" warnings.** The game limits all addon messages a character sends, not each addon's, so this addon now shares one send budget with GuildForge and GuildHold. When guildmates log in, all three reply in turn, instead of all at once, and the game no longer has to refuse any.
