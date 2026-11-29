@@ -36,6 +36,8 @@ Your **average item level** shows on the character screen (Classic Era and WoW F
 
 Only your own game can see your gear, so each Village Command tells the guild its own item level at login and after a gear change (once the change settles, and only if the number moved). A guildmate logging in asks, and one guildmate answers with everyone's it knows. Guildmates without Village Command don't have one. A tooltip says how old the number is when it's more than a day old.
 
+Every piece of gear also shows **"Item Level 66"** on its own tooltip, wherever you hover it: bags, the character screen, links in chat, loot and the auction house. Bags and ammo are left out, and so is anything where the game already shows it. Turn it off in Settings (**Item level on gear tooltips**).
+
 ### Mass promote, demote and notes (Classic Era only)
 Tick members, shift-click a range, or tick everyone the filters show, then:
 

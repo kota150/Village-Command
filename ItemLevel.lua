@@ -1,5 +1,5 @@
--- Village Command - item level: your average item level on the character screen, and every guildmate's in
--- their roster tooltip.
+-- Village Command - item level: your average item level on the character screen, every guildmate's in
+-- their roster tooltip, and each piece of gear's on its own tooltip.
 --
 -- Your own is worked out from what you're wearing, like the game's: the average over every gear slot (shirt
 -- and tabard left out), an empty slot counting as 0 and a two-hander counting for both hands. Only your own
@@ -149,6 +149,58 @@ if hooksecurefunc then
   end)
 end
 
+-- Item tooltips -----------------------------------------------------------------------------------
+-- "Item Level 66" on every piece of gear's tooltip (bags, character screen, links, loot, the auction house),
+-- where the game doesn't show it itself. Bags, ammo and anything you can't wear are left alone.
+local NOT_GEAR={['']=true,INVTYPE_NON_EQUIP=true,INVTYPE_NON_EQUIP_IGNORE=true,INVTYPE_BAG=true,INVTYPE_QUIVER=true,INVTYPE_AMMO=true}
+local ilvlPattern
+local function shownAlready(tooltip)
+  if not ilvlPattern then
+    local text=type(ITEM_LEVEL)=='string' and ITEM_LEVEL or 'Item Level %d'
+    ilvlPattern='^'..text:gsub('%%d','%%d+'):gsub('%(','%%('):gsub('%)','%%)')
+  end
+  local name=tooltip.GetName and tooltip:GetName()
+  if not name then return false end
+  local n=tooltip.NumLines and tonumber((tooltip:NumLines())) or 0
+  for i=2,math.min(n,6) do
+    local line=_G[name..'TextLeft'..i]
+    local text=line and line.GetText and line:GetText()
+    if type(text)=='string' and not VC.isSecret(text) and text:find(ilvlPattern) then return true end
+  end
+  return false
+end
+function VC.addItemLevelLine(tooltip,link)
+  if not (tooltip and link) or VC.isSecret(link) or VC.flavor=='retail' then return false end
+  if VillageCommandDB and VillageCommandDB.settings and VillageCommandDB.settings.ilvlTooltips==false then return false end
+  if NOT_GEAR[equipSlot(link) or ''] then return false end
+  local lv=itemLevel(link)
+  if not (lv and lv>0) or shownAlready(tooltip) then return false end
+  tooltip:AddLine('Item Level '..math.floor(lv+.5),1,.82,0)
+  if tooltip.Show then tooltip:Show() end
+  return true
+end
+local function linkOf(tooltip)
+  if not (tooltip and tooltip.GetItem) then return nil end
+  local ok,_,link=pcall(tooltip.GetItem,tooltip)
+  if ok then return link end
+end
+function VC.hookItemTooltips()
+  if VC.itemTooltipsHooked or VC.flavor=='retail' then return end
+  VC.itemTooltipsHooked=true
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item,function(tooltip)
+      pcall(VC.addItemLevelLine,tooltip,linkOf(tooltip))
+    end)
+    return
+  end
+  for _,name in ipairs({'GameTooltip','ItemRefTooltip','ShoppingTooltip1','ShoppingTooltip2','ItemRefShoppingTooltip1','ItemRefShoppingTooltip2'}) do
+    local tooltip=_G[name]
+    if tooltip and tooltip.HookScript then
+      pcall(tooltip.HookScript,tooltip,'OnTooltipSetItem',function(self) pcall(VC.addItemLevelLine,self,linkOf(self)) end)
+    end
+  end
+end
+
 -- Sharing -----------------------------------------------------------------------------------------
 -- L|<item level x10>       my own, now (L|<x10>|? also asks for everyone's)
 -- L|B, L|D|id~x10~time;... everyone's I know, L|Z: one guildmate's answer to someone logging in
@@ -236,6 +288,7 @@ end
 -- Timing ------------------------------------------------------------------------------------------
 local changedAt
 function VC.ilvlLogin()
+  VC.hookItemTooltips()
   later(2,VC.makeCharacterItemLevel)
   -- Items load a little after login; say it (and ask for everyone's) once they have.
   later(18,function() VC.sendItemLevel(true) end)

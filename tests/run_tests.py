@@ -1460,6 +1460,19 @@ def main():
     N = Client()
     N.tick(20)
     check('ilvl: no gear API is fine', N.vc.myItemLevel() is None)
+    # Gear tooltips get "Item Level 66" (Classic Era: OnTooltipSetItem).
+    IA.run("""ITEMS[1005]="Small Bag"; ITEM_LEVELS[1005]={55,"INVTYPE_BAG"}
+      TIP={}; GameTooltip.AddLine=function(_,t) TIP[#TIP+1]=t end
+      function HOVER(id) TIP={}; GameTooltip.GetItem=function() return ITEMS[id],'|Hitem:'..id..'::|h' end; GameTooltip.__scripts.OnTooltipSetItem(GameTooltip) end""")
+    IA.run('HOVER(1001)')
+    check('ilvl: gear tooltips show the item level', list(IA.g.TIP.values()) == ['Item Level 66'], list(IA.g.TIP.values()))
+    IA.run('HOVER(1005)')
+    check('ilvl: but not bags', len(IA.g.TIP) == 0, list(IA.g.TIP.values()))
+    IA.run('GameTooltipTextLeft2={GetText=function() return "Item Level 66" end}; GameTooltip.GetName=function() return "GameTooltip" end; GameTooltip.NumLines=function() return 3 end; HOVER(1001)')
+    check('ilvl: nor where the game already shows it', len(IA.g.TIP) == 0, list(IA.g.TIP.values()))
+    IA.run('GameTooltipTextLeft2=nil; VillageCommandDB.settings.ilvlTooltips=false; HOVER(1001)')
+    check('ilvl: and it can be turned off', len(IA.g.TIP) == 0)
+    IA.run('VillageCommandDB.settings.ilvlTooltips=true')
     # WoW Forever: no GetItemInfo global, only C_Item.
     FV = Client('INTERFACE=16001; PLAYER="Thrag"')
     FV.run(GEAR + '; GetItemInfo=nil; GetItemInfoInstant=nil')
@@ -1475,6 +1488,12 @@ def main():
     FV.run('GetAverageItemLevel=function() return 71.2,64.66 end')
     v = FV.vc.myItemLevel()
     check('ilvl: the game\'s own number is used where it has one', isinstance(v, tuple) and abs(v[0] - 64.66) < 1e-9 and v[2] == 'game', v)
+    # Forever's tooltips go through TooltipDataProcessor.
+    FV.run('''POSTCALLS={}; Enum={TooltipDataType={Item=0}}; TooltipDataProcessor={AddTooltipPostCall=function(kind,fn) POSTCALLS[#POSTCALLS+1]=fn end}
+      VC_NS.itemTooltipsHooked=nil; VC_NS.hookItemTooltips()
+      TIP={}; local tip={AddLine=function(_,t) TIP[#TIP+1]=t end,GetItem=function() return "Helm","|Hitem:1001::|h" end}
+      for _,fn in ipairs(POSTCALLS) do fn(tip,{}) end''')
+    check('ilvl: Forever\'s gear tooltips show it too', list(FV.g.TIP.values()) == ['Item Level 66'], list(FV.g.TIP.values()))
     FV.run('PaperDollFrame=CreateFrame("Frame"); CharacterModelScene=CreateFrame("Frame","CharacterModelScene")')
     FV.vc.makeCharacterItemLevel()
     lbl = FV.vc.ilvlLabel

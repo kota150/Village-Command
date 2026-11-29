@@ -144,6 +144,8 @@ function VC.initDB()
   -- Events and bounties (Board.lua): chat reminders and news.
   if s.eventReminders==nil then s.eventReminders=true end
   if s.boardNews==nil then s.boardNews=true end
+  -- "Item Level 66" on gear tooltips (ItemLevel.lua), where the game doesn't show it.
+  if s.ilvlTooltips==nil then s.ilvlTooltips=true end
 end
 function VC.guildName()
   if not (IsInGuild and IsInGuild()) then return nil end
@@ -3705,6 +3707,8 @@ function VC.makeSettingsPanel(f,inset)
     function() return settings().quiet end, function(v) VillageCommandDB.settings.quiet=v end)
   check('Share history with guildmates','Compare level history, first-seen dates and activity with guildmates running Village Command, so it covers everyone\'s playtime. A few small messages at login.',
     function() return settings().share~=false end, function(v) VillageCommandDB.settings.share=v; if v then later(1,VC.sayHello) end end)
+  check('Item level on gear tooltips','"Item Level 66" on every piece of gear you hover: bags, links, loot, the auction house. Retail shows its own.',
+    function() return settings().ilvlTooltips~=false end, function(v) VillageCommandDB.settings.ilvlTooltips=v end)
   local function stepper(label,hint,get,change,format)
     local text=panel:CreateFontString(nil,'OVERLAY','GameFontHighlight'); text:SetPoint('TOPLEFT',22,y-4)
     local minus=smallButton(panel,'-',24,20); minus:SetPoint('TOPLEFT',250,y)
