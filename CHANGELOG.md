@@ -2,7 +2,7 @@
 
 All notable changes to Village Command are listed here.
 
-## [1.3.3] - 2026-11-29
+## [1.3.3] - 2026-11-28
 
 ### Added
 - **Item level.** Your average item level shows on the character screen on Classic Era and WoW Forever (retail already shows its own).
