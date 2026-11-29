@@ -1460,6 +1460,25 @@ def main():
     N = Client()
     N.tick(20)
     check('ilvl: no gear API is fine', N.vc.myItemLevel() is None)
+    # WoW Forever: no GetItemInfo global, only C_Item.
+    FV = Client('INTERFACE=16001; PLAYER="Thrag"')
+    FV.run(GEAR + '; GetItemInfo=nil; GetItemInfoInstant=nil')
+    FV.run('''C_Item={GetItemInfo=function(l) local id=tonumber(tostring(l):match("item:(%d+)")); local lv=ITEM_LEVELS[id] or {}; return ITEMS[id],l,4,lv[1],60,"Armor","Cloth",1,lv[2] end,
+      GetItemInfoInstant=function(l) local id=tonumber(tostring(l):match("item:(%d+)")); return id,"Armor","Cloth",(ITEM_LEVELS[id] or {})[2] end}''')
+    src = [x for n, x in SOURCES if n == 'ItemLevel.lua'][0]
+    FV.lua.eval('function(src) local c=assert(loadstring(src,"@ItemLevel.lua")); c("VillageCommand",VC_NS) end')(src)
+    v = FV.vc.myItemLevel()
+    check('ilvl: works with only C_Item (WoW Forever)', isinstance(v, tuple) and abs(v[0] - (66 + 70 + 60) / 17) < 1e-9, v)
+    FV.run('GEAR.MainHandSlot=1003')
+    v = FV.vc.myItemLevel()
+    check('ilvl: two-handers found through C_Item too', isinstance(v, tuple) and abs(v[0] - (66 + 68 * 2 + 60) / 17) < 1e-9, v)
+    FV.run('GetAverageItemLevel=function() return 71.2,64.66 end')
+    v = FV.vc.myItemLevel()
+    check('ilvl: the game\'s own number is used where it has one', isinstance(v, tuple) and abs(v[0] - 64.66) < 1e-9 and v[2] == 'game', v)
+    FV.run('PaperDollFrame=CreateFrame("Frame"); CharacterModelScene=CreateFrame("Frame","CharacterModelScene")')
+    FV.vc.makeCharacterItemLevel()
+    lbl = FV.vc.ilvlLabel
+    check('ilvl: Forever\'s character screen shows it', lbl is not None and '64.7' in lbl.GetText(lbl), lbl and lbl.GetText(lbl))
 
     # The Discord companion reads the same SavedVariables and gets the same standings.
     import importlib.util

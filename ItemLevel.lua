@@ -21,6 +21,17 @@ VC.ilvlSync={received=0,merged=0,sent=0,lastDump=0,lastBegin=0}
 local SLOTS={'HeadSlot','NeckSlot','ShoulderSlot','BackSlot','ChestSlot','WristSlot','HandsSlot','WaistSlot','LegsSlot',
   'FeetSlot','Finger0Slot','Finger1Slot','Trinket0Slot','Trinket1Slot','MainHandSlot','SecondaryHandSlot','RangedSlot'}
 local TWO_HAND={INVTYPE_2HWEAPON=true,INVTYPE_RANGED=true,INVTYPE_RANGEDRIGHT=true}
+-- WoW Forever (a modern client) only has these under C_Item; Classic Era has the old globals too.
+local CI=C_Item or {}
+local getItemInfo=CI.GetItemInfo or GetItemInfo
+local getItemInfoInstant=CI.GetItemInfoInstant or GetItemInfoInstant
+local function equipSlot(link)
+  if getItemInfoInstant then
+    local ok,_,_,_,loc=pcall(getItemInfoInstant,link)
+    if ok and type(loc)=='string' then return loc end
+  end
+  if getItemInfo then return select(9,getItemInfo(link)) end
+end
 local slotIds
 local function slots()
   if slotIds then return slotIds end
@@ -38,12 +49,23 @@ local function itemLevel(link)
     local ok,lv=pcall(C_Item.GetDetailedItemLevelInfo,link)
     if ok and tonumber(lv) and lv>0 then return lv end
   end
-  local lv=select(4,GetItemInfo(link))
+  if not getItemInfo then return nil end
+  local lv=select(4,getItemInfo(link))
   return tonumber(lv)
 end
--- Your average item level, and whether every item was known (the game may not have loaded an item yet).
+-- The game's own number, where it keeps one (WoW Forever and retail do, even when the character screen hides
+-- it): the second value is what you're wearing now.
+local function gameItemLevel()
+  if not GetAverageItemLevel then return nil end
+  local ok,_,equipped=pcall(GetAverageItemLevel)
+  if ok and not VC.isSecret(equipped) and tonumber(equipped) and equipped>0 then return tonumber(equipped) end
+end
+-- Your average item level, whether every item was known (the game may not have loaded an item yet), and where
+-- it came from ('game' or 'gear').
 function VC.myItemLevel()
-  if not (GetInventoryItemLink and GetInventorySlotInfo and GetItemInfo) then return nil end
+  local game=gameItemLevel()
+  if game then return game,true,'game' end
+  if not (GetInventoryItemLink and GetInventorySlotInfo and (getItemInfo or (CI.GetDetailedItemLevelInfo))) then return nil end
   local list=slots()
   if #list==0 then return nil end
   local total,count,complete=0,0,true
@@ -56,7 +78,7 @@ function VC.myItemLevel()
       local l=itemLevel(link)
       if not l then complete=false end
       lv[s.name]=l or 0
-      if s.name=='MainHandSlot' and TWO_HAND[select(9,GetItemInfo(link)) or ''] then twoHand=true end
+      if s.name=='MainHandSlot' and TWO_HAND[equipSlot(link) or ''] then twoHand=true end
       if s.name=='SecondaryHandSlot' then offHand=true end
     end
   end
@@ -66,7 +88,7 @@ function VC.myItemLevel()
   -- A two-hander with nothing in the off hand fills both hands.
   if twoHand and not offHand then total=total+(lv.MainHandSlot or 0) end
   if count==0 or total==0 then return nil end
-  return total/count,complete
+  return total/count,complete,'gear'
 end
 function VC.fmtItemLevel(v) return v and string.format('%.1f',v):gsub('%.0$','') or '?' end
 
@@ -105,7 +127,11 @@ end
 function VC.makeCharacterItemLevel()
   if label or VC.flavor=='retail' then return end
   local parent=_G.CharacterModelFrame or _G.CharacterModelScene or _G.PaperDollFrame
-  if not (parent and parent.CreateFontString) then return end
+  if not (parent and parent.CreateFontString) then
+    VC.ilvlWhere='no character screen yet'
+    return
+  end
+  VC.ilvlWhere=(parent.GetName and parent:GetName()) or 'character screen'
   label=parent:CreateFontString(nil,'OVERLAY','GameFontNormal')
   label:SetPoint('TOPLEFT',parent,'TOPLEFT',4,-4)
   label:SetJustifyH('LEFT')
@@ -113,6 +139,14 @@ function VC.makeCharacterItemLevel()
   local host=_G.PaperDollFrame or parent
   if host.HookScript then host:HookScript('OnShow',VC.updateCharacterItemLevel) end
   VC.updateCharacterItemLevel()
+end
+-- The character screen can load after Village Command: try again whenever it opens.
+if hooksecurefunc then
+  pcall(hooksecurefunc,'ToggleCharacter',function()
+    if not VC.ready then return end
+    pcall(VC.makeCharacterItemLevel)
+    pcall(VC.updateCharacterItemLevel)
+  end)
 end
 
 -- Sharing -----------------------------------------------------------------------------------------
@@ -193,9 +227,10 @@ function VC.ilvlStatus()
   local d=VC.ilvlData()
   local n=0
   if d then for id in pairs(d) do if VC.byId[id] then n=n+1 end end end
-  local v,complete=VC.myItemLevel()
-  return string.format('item level: yours %s%s; %d guildmates known; %d messages received, %d passed on, %d sent',
-    VC.fmtItemLevel(v),(v and not complete) and ' (some items not loaded yet)' or '',n,sy.received,sy.merged,sy.sent)
+  local v,complete,from=VC.myItemLevel()
+  return string.format('item level: yours %s%s%s; character screen: %s; %d guildmates known; %d messages received, %d passed on, %d sent%s',
+    VC.fmtItemLevel(v),from and (' (from '..(from=='game' and 'the game' or 'your gear')..')') or ' (no item API found)',(v and not complete) and ' (some items not loaded yet)' or '',
+    VC.flavor=='retail' and 'the game\'s own' or (VC.ilvlWhere or 'not added'),n,sy.received,sy.merged,sy.sent,sy.lastError and ('; last error: '..sy.lastError) or '')
 end
 
 -- Timing ------------------------------------------------------------------------------------------
