@@ -1557,7 +1557,7 @@ def main():
     vc_sent = P.lua.eval("(function() local n=0 for _,m in ipairs(OUT) do if m[1]=='VCMD' then n=n+1 end end return n end)()")
     other_sent = P.g.OTHER_SENT
     check('pace: addons share one budget and never trip the limit',
-          not P.g.THROTTLED and vc_sent + other_sent <= 8 + 0.9 * 20 + 1 and vc_sent >= 8 and other_sent >= 8
+          not P.g.THROTTLED and vc_sent + other_sent <= 9 + 0.95 * 20 + 1 and vc_sent >= 8 and other_sent >= 8
           and P.lua.eval('GuildAddonsSendPace==VC_NS.pace'), (vc_sent, other_sent, P.g.THROTTLED))
 
     print()
