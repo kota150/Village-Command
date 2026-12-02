@@ -4,7 +4,7 @@
 
 **Run your guild from one window.**
 
-Village Command is a guild overview and progression suite. See everyone who's online, plan events with signups and attendance, run a guild bounty board, keep the roster tidy with notes and officer notes, promote or demote one member or fifty at once (Classic Era only), and watch the guild grow with progression tracking and fun stats. It comes with **[GuildForge](https://www.curseforge.com/wow/addons/guild-forge-guild-profession-tracker)** (professions) and **[GuildHold](https://www.curseforge.com/wow/addons/un-ninja-bank-guild-bank-sharing)** (guild bank), all in the same window.
+Village Command is a guild overview and progression suite. See everyone who's online, plan events with signups and attendance, run a guild bounty board, keep the roster tidy with notes and officer notes, promote or demote one member or fifty at once (Classic Era only), and watch the guild grow with progression tracking and fun stats. It comes with **[GuildForge](https://www.curseforge.com/wow/addons/guild-forge-guild-profession-tracker)** (professions) and **[GuildHold](https://www.curseforge.com/wow/addons/guildhold-guild-bank-sharing)** (guild bank), all in the same window.
 
 Built for **WoW Forever**. Also works on **Classic Era** and **Retail**.
 
@@ -105,7 +105,7 @@ History is recorded by your own client as it sees the roster, so these fill in o
 Both install with Village Command from the CurseForge app. If you install by hand, Village Command works without them. With them:
 
 - **[GuildForge](https://www.curseforge.com/wow/addons/guild-forge-guild-profession-tracker):** a **Professions** page with each profession's members, top skill and online crafters, crafters online right now, and professions in every member's tooltip.
-- **[GuildHold](https://www.curseforge.com/wow/addons/un-ninja-bank-guild-bank-sharing):** a **Guild Bank** page with bank gold and its 14-day history, bank toons and tabs, open requests, and buttons straight to the bank's Requests, Ledger and Goals. Bank toons are tagged in the roster.
+- **[GuildHold](https://www.curseforge.com/wow/addons/guildhold-guild-bank-sharing):** a **Guild Bank** page with bank gold and its 14-day history, bank toons and tabs, open requests, and buttons straight to the bank's Requests, Ledger and Goals. Bank toons are tagged in the roster.
 
 ## Getting started
 
