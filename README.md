@@ -1,6 +1,6 @@
 # Village Command
 
-**Run your guild from one window.** Village Command is a guild overview and progression suite: see everyone who's online, plan events with signups and attendance, post bounties, manage the roster with notes and officer notes, promote and demote one member or fifty at once (Classic Era only), and watch the guild grow with progression tracking and fun stats. It also brings your other guild addons, **[GuildForge](https://www.curseforge.com/wow/addons/guild-forge-guild-profession-tracker)** and **[GuildHold](https://www.curseforge.com/wow/addons/un-ninja-bank-guild-bank-sharing)**, into the same window.
+**Run your guild from one window.** Village Command is a guild overview and progression suite: see everyone who's online, plan events with signups and attendance, post bounties, manage the roster with notes and officer notes, promote and demote one member or fifty at once (Classic Era only), and watch the guild grow with progression tracking and fun stats. It comes with your other guild addons, **[GuildForge](https://www.curseforge.com/wow/addons/guild-forge-guild-profession-tracker)** and **[GuildHold](https://www.curseforge.com/wow/addons/un-ninja-bank-guild-bank-sharing)**, and brings them into the same window.
 
 Built for **WoW Forever**, and also works on **Classic Era** and **Retail**.
 
@@ -137,7 +137,7 @@ History is recorded by your client as it sees the roster, so Progression and Fun
 ![Fun Stats: peak online, busiest hour, hot spot, rarest class, superlatives and online by hour](docs/screenshots/fun-stats.webp)
 
 ### With GuildForge and GuildHold
-Both are optional. When they're installed:
+Both install with Village Command from the CurseForge app. If you install by hand, Village Command works without them, and their pages say how to get them. With them:
 
 - **[GuildForge](https://www.curseforge.com/wow/addons/guild-forge-guild-profession-tracker)**: a **Professions** page with each profession's members, top skill and online crafters, a list of crafters online now, and professions in every member's tooltip.
 - **[GuildHold](https://www.curseforge.com/wow/addons/un-ninja-bank-guild-bank-sharing)**: a **Guild Bank** page with bank gold and its 14-day history, bank toons and tabs, and open requests, with buttons straight to the bank's Requests, Ledger and Goals. Bank toons are tagged in the roster.
@@ -196,7 +196,7 @@ Python 3.8+ with nothing to install. The first run only takes note of raids and 
 
 ## Installing
 
-Get it from [CurseForge](https://www.curseforge.com/projects/1792191) or the CurseForge app.
+Get it from [CurseForge](https://www.curseforge.com/projects/1792191) or the CurseForge app. The app installs GuildForge and GuildHold with it.
 
 ### From source
 

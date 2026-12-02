@@ -1,6 +1,13 @@
 # Build settings for the BigWigs packager (used by the release workflow).
 package-as: VillageCommand
 
+# GuildForge and GuildHold install with Village Command from the CurseForge app (CurseForge project slugs;
+# GuildHold keeps its original address). The TOCs only list them as OptionalDeps, so a manual install
+# without them still loads.
+required-dependencies:
+  - guild-forge-guild-profession-tracker
+  - un-ninja-bank-guild-bank-sharing
+
 manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown

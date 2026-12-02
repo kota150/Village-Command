@@ -1,7 +1,8 @@
 -- Village Command - guild overview and progression suite for Classic Era, WoW: Forever and retail.
 -- Online members, the full roster with notes and officer notes, mass promote / demote / set rank / notes,
 -- fun stats, progression tracking, and one window that ties in GuildForge (professions) and GuildHold
--- (guild bank). Both are optional: their pages say how to get them when they aren't installed.
+-- (guild bank). The CurseForge app installs both with it (.pkgmeta), but the addon still works without them:
+-- their pages say how to get them when they aren't installed.
 -- Guild events (signups and attendance) and the bounty board live in Board.lua and BoardUI.lua; Village
 -- Points (raid points and loot priority) in Points.lua and PointsUI.lua.
 -- The release packager writes the git tag into the TOC; an unpackaged checkout still shows the placeholder.

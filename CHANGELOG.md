@@ -2,6 +2,11 @@
 
 All notable changes to Village Command are listed here.
 
+## [1.3.5] - 2026-12-01
+
+### Changed
+- **GuildForge and GuildHold now install with Village Command** from the CurseForge app, so the Professions and Guild Bank pages work right away. Village Command still loads without them if you install by hand.
+
 ## [1.3.4] - 2026-11-29
 
 ### Fixed
