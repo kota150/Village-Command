@@ -1305,6 +1305,11 @@ def main():
     check('points: /vc points me says your standing', any('Village Points' in str(p) and 'priority' in str(p) for p in V['Mira'].g.PRINTED.values()))
     T_.g.SlashCmdList.VILLAGECOMMAND('status')
     check('points: /vc status reports it', any('village points' in str(p) for p in T_.g.PRINTED.values()))
+    check('points: /vc status shows the game reports boss kills', any('boss kills: the game reports them (last: Garr in Molten Core' in str(p) for p in T_.g.PRINTED.values()),
+          [str(p) for p in T_.g.PRINTED.values() if 'boss kills' in str(p)])
+    NK = Client()
+    NK.g.SlashCmdList.VILLAGECOMMAND('status')
+    check('points: and says so when none has been seen', any('boss kills: none seen yet' in str(p) for p in NK.g.PRINTED.values()))
     check('points: renown counts', isinstance(len(T_.vc.renown()), int))
 
     # Recruitment: who invited whom, from the guild event log ----------------------------------------
@@ -1473,6 +1478,16 @@ def main():
     IA.run('GameTooltipTextLeft2=nil; VillageCommandDB.settings.ilvlTooltips=false; HOVER(1001)')
     check('ilvl: and it can be turned off', len(IA.g.TIP) == 0)
     IA.run('VillageCommandDB.settings.ilvlTooltips=true')
+    # The roster's iLvl column: sorts by item level, unknown last; Fun Stats picks it up.
+    IA.run("""VillageCommandDB.ui.sort={key='ilvl',desc=true}; VC_NS.filterDirty=true""")
+    order = [m.short for m in IA.vc.filtered().values()]
+    check('ilvl: the roster sorts by item level, unknown last', order[:3] == ['Thrag', 'Kesh', 'Mira'], order[:4])
+    IA.run('VillageCommandDB.ui.sort={key="rank",desc=false}; VC_NS.filterDirty=true; VC_NS.open("roster")')
+    IA.tick(1)
+    best = IA.vc.gearStats()
+    check('ilvl: Fun Stats knows the best geared and the guild average', best[0].short == 'Thrag' and best[3] == 3, (best[0] and best[0].short, best[1], best[2], best[3]))
+    IA.run('VC_NS.open("stats")')
+    IA.tick(1)
     # WoW Forever: no GetItemInfo global, only C_Item.
     FV = Client('INTERFACE=16001; PLAYER="Thrag"')
     FV.run(GEAR + '; GetItemInfo=nil; GetItemInfoInstant=nil')

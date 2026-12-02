@@ -2652,6 +2652,19 @@ VC.pages.stats=function()
   VC.line('Early bird',who(s.bird,s.birdN and (s.birdN..' dawn sightings')),{icon='Interface\\Icons\\Spell_Holy_HolyBolt'})
   VC.line('Always around',who(s.regular,s.regularN and ('online in '..s.regularN..' samples')),{icon='Interface\\Icons\\INV_Misc_PocketWatch_01'})
   VC.line('Fresh blood',who(s.newest,s.newestT and ('joined '..VC.agoText(now()-s.newestT))),{icon='Interface\\Icons\\Spell_Holy_PrayerOfFortitude'})
+  if VC.gearStats then
+    local best,bestV,avg,n=VC.gearStats()
+    VC.line('Best geared',who(best,bestV and ('item level '..VC.fmtItemLevel(bestV))),{icon='Interface\\Icons\\INV_Chest_Plate03',onEnter=best and function(self) VC.memberTooltip(self,best) end})
+    VC.line('Guild item level',avg and ('|cffffd100'..VC.fmtItemLevel(avg)..'|r  |cff909090average of '..n..' guildmate'..(n==1 and '' or 's')..' running Village Command|r') or '|cff909090not yet known|r',{icon='Interface\\Icons\\INV_Helmet_03'})
+  end
+  if VC.recruiters then
+    local top=VC.recruiters()[1]
+    local text
+    if top then
+      text=(top.m and VC.colorName(top.m) or ('|cffc0c0c0'..top.name..'|r'))..'  |cff909090'..top.n..' recruit'..(top.n==1 and '' or 's')..' still here'..(top.month>0 and (', '..top.month..' in the last 30 days') or '')..'|r'
+    end
+    VC.line('Top recruiter',text or '|cff909090not yet known|r',{icon='Interface\\Icons\\INV_Letter_15',onEnter=top and top.m and function(self) VC.memberTooltip(self,top.m) end})
+  end
   VC.line('Wanderer',who(s.wanderer,s.wanderer and ('last seen '..VC.agoText(s.wanderer.away))),{icon='Interface\\Icons\\Ability_Rogue_Sprint'})
   VC.line('Alt army',s.altKing and ('|cffffd100'..s.altKing:gsub('^%l',string.upper)..'|r  |cff909090'..s.altKingN..' alts in notes|r') or ('|cff909090'..s.alts..' notes mention an alt|r'),{icon='Interface\\Icons\\INV_Misc_GroupNeedMore'})
   VC.line('Blank slates',s.noNote..' member'..(s.noNote==1 and '' or 's')..' without a public note',{icon='Interface\\Icons\\INV_Misc_Note_01'})
@@ -2867,14 +2880,20 @@ VC.filters={text='',rank=nil,minLevel=nil,awayDays=nil}
 VC.columns={
   {key='name',label='Name',x=40,w=170},
   {key='level',label='Lvl',x=214,w=30},
-  {key='rank',label='Rank',x=250,w=118},
-  {key='zone',label='Zone / last online',x=372,w=150},
-  {key='note',label='Note',x=526,w=160},
-  {key='officer',label='Officer note',x=690,w=126},
+  {key='ilvl',label='iLvl',x=248,w=34},
+  {key='rank',label='Rank',x=286,w=110},
+  {key='zone',label='Zone / last online',x=400,w=140},
+  {key='note',label='Note',x=544,w=148},
+  {key='officer',label='Officer note',x=696,w=120},
 }
+-- Numbers read best centred.
+local CENTRED={level=true,ilvl=true}
+-- Item levels for sorting, looked up once per sort (unknown sorts below everyone known).
+local ilvlForSort={}
 local sorters={
   name=function(m) return m.short:lower() end,
   level=function(m) return m.level end,
+  ilvl=function(m) return ilvlForSort[m.id] or -1 end,
   rank=function(m) return m.rankIndex end,
   zone=function(m) return m.online and -1 or (m.away or 1e12) end,
   note=function(m) return m.note:lower() end,
@@ -2900,6 +2919,10 @@ function VC.filtered()
   end
   local sort=VillageCommandDB.ui.sort
   local key=sorters[sort.key] or sorters.rank
+  if sort.key=='ilvl' then
+    wipe(ilvlForSort)
+    for _,m in ipairs(list) do ilvlForSort[m.id]=VC.itemLevelOf and VC.itemLevelOf(m.id) or nil end
+  end
   table.sort(list,function(a,b)
     local x,y=key(a),key(b)
     if x~=y then if sort.desc then return x>y end return x<y end
@@ -2921,7 +2944,7 @@ local function makeRow(parent)
   b.dot=b:CreateTexture(nil,'ARTWORK'); b.dot:SetTexture(DOT_TEXTURE); b.dot:SetSize(8,8); b.dot:SetPoint('LEFT',26,0)
   b.cells={}
   for _,c in ipairs(VC.columns) do
-    local fs=fontString(b,c.key=='name' and 'GameFontHighlight' or 'GameFontHighlightSmall',c.key=='level' and 'CENTER' or 'LEFT')
+    local fs=fontString(b,c.key=='name' and 'GameFontHighlight' or 'GameFontHighlightSmall',CENTRED[c.key] and 'CENTER' or 'LEFT')
     fs:SetPoint('LEFT',c.x,0); fs:SetWidth(c.w)
     b.cells[c.key]=fs
   end
@@ -2998,6 +3021,8 @@ function VC.drawRows()
       local place=VC.famePlaces()[m.id]
       b.cells.name:SetText(VC.colorName(m)..(place and place.pos==1 and (' '..VC.CROWN) or '')..(m.mobile and ' |cff909090(m)|r' or ''))
       b.cells.level:SetText(m.level)
+      local il=VC.itemLevelOf and VC.itemLevelOf(m.id)
+      b.cells.ilvl:SetText(il and math.floor(il+.5) or '|cff606060-|r')
       b.cells.rank:SetText(m.rank)
       b.cells.zone:SetText(m.online and m.zone or ('|cff909090'..VC.agoText(m.away)..'|r'))
       b.cells.note:SetText(m.note)
@@ -3143,12 +3168,12 @@ function VC.buildRosterPage(parent)
   for _,c in ipairs(VC.columns) do
     local h=CreateFrame('Button',nil,p)
     h:SetSize(c.w,18); h:SetPoint('TOPLEFT',c.x+8,-35)
-    h.text=fontString(h,'GameFontNormalSmall',c.key=='level' and 'CENTER' or 'LEFT'); h.text:SetAllPoints()
+    h.text=fontString(h,'GameFontNormalSmall',CENTRED[c.key] and 'CENTER' or 'LEFT'); h.text:SetAllPoints()
     h.key=c.key; h.label=c.label
     addHighlight(h,.25)
     h:SetScript('OnClick',function(self)
       local sort=VillageCommandDB.ui.sort
-      if sort.key==self.key then sort.desc=not sort.desc else sort.key=self.key; sort.desc=(self.key=='level') end
+      if sort.key==self.key then sort.desc=not sort.desc else sort.key=self.key; sort.desc=CENTRED[self.key] or false end
       VC.filterDirty=true; requestRedraw()
     end)
     p.headers[#p.headers+1]=h
@@ -4042,6 +4067,7 @@ SlashCmdList.VILLAGECOMMAND=function(message)
       VC.syncOn() and 'on' or 'off',sy.sent,sy.received,sy.merged,sy.rejected,#sy.out,VC.digest(),sy.lastError and ('; last error: '..sy.lastError) or ''),true)
     if VC.boardStatus then log(VC.boardStatus(),true) end
     if VC.pointsStatus then log(VC.pointsStatus(),true) end
+    if VC.bossKillStatus then log(VC.bossKillStatus(),true) end
     if VC.recruitStatus then log(VC.recruitStatus(),true) end
     if VC.ilvlStatus then log(VC.ilvlStatus(),true) end
     log(string.format('can promote=%s demote=%s public notes=%s officer notes=%s view officer notes=%s; GuildForge=%s; GuildHold=%s',

@@ -25,7 +25,7 @@ Hover for details; click any name to open them in the roster.
 When a guildmate passes one of your chosen levels (20, 40 and 50 to start), a raid-warning style message congratulates them on your screen. At the level cap, it's a banner with fireworks and the level-up fanfare. Choose the levels, or turn the message, the banner or the sound off, under **Settings > Celebrations** (with previews). Only level-ups seen while you're online count; nothing is sent to anyone.
 
 ### Roster
-The whole guild in one fast list: class-colored names, level, rank, zone (or how long since they were online), public note and officer note.
+The whole guild in one fast list: class-colored names, level, item level, rank, zone (or how long since they were online), public note and officer note. Sort by **iLvl** to see who's geared; guildmates without Village Command show a dash.
 
 - **Search** names, notes, officer notes, zones, classes and ranks.
 - **Filter** to online only, one rank, a level range, or members away 14, 30 or 90+ days. Click a column to sort.
@@ -130,7 +130,7 @@ The log only holds the last 100 or so events, so every Village Command reads it 
 Hover a recruiter to see who they brought in. Member tooltips say who invited them. Also `/vc recruits`, or `/vc recruits Name`.
 
 ### Fun Stats
-Peak online, busiest hour, today's hot spot, the rarest class, and superlatives: **Ding champion**, **Night owl**, **Early bird**, **Always around**, **Fresh blood**, **Wanderer**, **Alt army** (from "Alt of ..." notes), **Blank slates** and **Achievement hunter** (Retail). Plus online-by-hour, class, level and rank charts.
+Peak online, busiest hour, today's hot spot, the rarest class, and superlatives: **Ding champion**, **Night owl**, **Early bird**, **Always around**, **Fresh blood**, **Wanderer**, **Best geared**, **Guild item level**, **Top recruiter**, **Alt army** (from "Alt of ..." notes), **Blank slates** and **Achievement hunter** (Retail). Plus online-by-hour, class, level and rank charts.
 
 History is recorded by your client as it sees the roster, so Progression and Fun Stats fill in over the days you play. It stays on your PC (nothing is sent to guildmates); turn it off or reset it in Settings.
 
@@ -163,7 +163,7 @@ The **GuildForge** and **GuildHold** buttons at the top of the window open those
 | `/vc sync` | Compare history, events, bounties, Village Points and recruits with guildmates now |
 | `/vc settings` | Open settings |
 | `/vc cancel` | Stop a mass change part way |
-| `/vc status` | Show what your rank is allowed to do, and anything the game blocks |
+| `/vc status` | Show what your rank is allowed to do, anything the game blocks, and whether the game reports boss kills (Village Points needs it) |
 | `/vc unblock` | Try actions the game blocked before again (after a patch) |
 | `/vc minimap` | Show or hide the minimap button |
 | `/vc quiet` | Only print messages for things you did |

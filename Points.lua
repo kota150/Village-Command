@@ -1006,11 +1006,25 @@ end
 -- Boss kills ----------------------------------------------------------------------------------------
 local killFrame=CreateFrame('Frame')
 for _,event in ipairs({'ENCOUNTER_END','BOSS_KILL'}) do pcall(killFrame.RegisterEvent,killFrame,event) end
+-- Remembers the last kill the game reported, any boss in any dungeon or raid, so /vc status can show the
+-- game does report kills on this version (Village Points relies on it). Kept across /reload.
+function VC.noteBossKill(event,name)
+  if not VillageCommandDB then return end
+  name=VC.clean(name)
+  local where=GetInstanceInfo and VC.clean((GetInstanceInfo())) or ''
+  VillageCommandDB.lastKill={n=cleanText(name,30),e=event,t=now(),w=cleanText(where,40)}
+end
+function VC.bossKillStatus()
+  local k=VillageCommandDB and VillageCommandDB.lastKill
+  if not k then return 'boss kills: none seen yet. Kill any dungeon or raid boss, then check here: if it\'s still none, this version of the game doesn\'t tell addons about kills and Village Points can\'t count them' end
+  return string.format('boss kills: the game reports them (last: %s%s, %s, from %s)',k.n~='' and k.n or 'a boss',k.w~='' and (' in '..k.w) or '',VC.agoText(now()-k.t),k.e or '?')
+end
 killFrame:SetScript('OnEvent',function(_,event,a,b,c,d,e)
   if not VC.ready then return end
   local ok,err
   if event=='ENCOUNTER_END' then
-    if e==1 or e==true then ok,err=pcall(VC.vpBossKill,a,b) else return end
-  else ok,err=pcall(VC.vpBossKill,a,b) end
+    if e==1 or e==true then pcall(VC.noteBossKill,event,b); ok,err=pcall(VC.vpBossKill,a,b) else return end
+  elseif event=='BOSS_KILL' then pcall(VC.noteBossKill,event,b); ok,err=pcall(VC.vpBossKill,a,b)
+  else return end
   if not ok then VC.vpSync.lastError=tostring(err) end
 end)

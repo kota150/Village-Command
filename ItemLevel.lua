@@ -109,6 +109,18 @@ function VC.itemLevelOf(id)
   local rec=d and d[id or '']
   if rec then return rec.v,rec.t end
 end
+-- For Fun Stats: the best-geared guildmate known, and the average over everyone known.
+function VC.gearStats()
+  local best,bestV,sum,n
+  for _,m in ipairs(VC.roster) do
+    local v=VC.itemLevelOf(m.id)
+    if v then
+      sum,n=(sum or 0)+v,(n or 0)+1
+      if not bestV or v>bestV or (v==bestV and m.short<best.short) then best,bestV=m,v end
+    end
+  end
+  return best,bestV,n and sum/n or nil,n or 0
+end
 function VC.ilvlMemberLines(tip,m)
   local v,t=VC.itemLevelOf(m.id)
   if not v then return end
@@ -272,7 +284,7 @@ function VC.ilvlMessage(rest,senderId)
       if t and t>1000000000 and t<=now()+600 and t>now()-KEEP and store(id,tonumber(v)/10,t,false) then did=true; sy.merged=sy.merged+1 end
     end
   end
-  if did then VC.requestRedraw() end
+  if did then VC.filterDirty=true; VC.requestRedraw() end
 end
 function VC.ilvlStatus()
   local sy=VC.ilvlSync

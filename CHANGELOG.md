@@ -2,7 +2,12 @@
 
 All notable changes to Village Command are listed here.
 
-## [1.3.5] - 2026-12-01
+## [1.3.5] - 2026-12-02
+
+### Added
+- **iLvl column on the roster.** Every guildmate's item level, next to their level. Click the header to sort by it, highest first; guildmates without Village Command show a dash and sort last.
+- **Fun Stats:** **Best geared**, the **Guild item level** (the average of everyone known), and the **Top recruiter**.
+- **`/vc status` says whether the game reports boss kills,** with the last one it saw: any dungeon or raid boss. Village Points counts kills from those reports, so after one boss you know it works on your version of the game.
 
 ### Changed
 - **GuildForge and GuildHold now install with Village Command** from the CurseForge app, so the Professions and Guild Bank pages work right away. Village Command still loads without them if you install by hand.

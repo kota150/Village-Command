@@ -52,7 +52,7 @@ Built for **WoW Forever**. Also works on **Classic Era** and **Retail**.
 
 ## The whole roster, in one fast list
 
-- Class-colored names, level, rank, zone (or how long since they were last on), public note and officer note.
+- Class-colored names, level, item level (sortable), rank, zone (or how long since they were last on), public note and officer note.
 - **Search** names, notes, officer notes, zones, classes and ranks. **Filter** to online only, one rank, a level range, or members away 14, 30 or 90+ days. Click a column to sort.
 - **Click a member** to see their notes and rank. On **Classic Era** you can edit the notes there and promote or demote; on **WoW Forever** they're read-only (use the guild window). **Right-click** to whisper or invite.
 - Big guilds scroll smoothly: only the rows on screen are drawn.
@@ -93,7 +93,7 @@ It asks first and names who's affected, sends changes one at a time so the serve
 ## Fun stats
 
 - **Peak online**, **busiest hour**, today's **hot spot** and the **rarest class**.
-- Superlatives: **Ding champion**, **Night owl**, **Early bird**, **Always around**, **Fresh blood**, **Wanderer**, **Alt army** (from "Alt of ..." notes), **Blank slates** and **Achievement hunter** (Retail).
+- Superlatives: **Ding champion**, **Night owl**, **Early bird**, **Always around**, **Fresh blood**, **Wanderer**, **Best geared**, **Guild item level**, **Top recruiter**, **Alt army** (from "Alt of ..." notes), **Blank slates** and **Achievement hunter** (Retail).
 - Charts of who's online by hour, and the guild by class, level and rank.
 
 History is recorded by your own client as it sees the roster, so these fill in over the days you play. It stays on your PC; turn it off or reset it in Settings.
