@@ -12,6 +12,32 @@ Built for **WoW Forever**. Also works on **Classic Era** and **Retail**.
 
 ![The Overview dashboard: class mix ring, online and level-cap gauges, the week's climbers on a podium and the race to the cap](https://raw.githubusercontent.com/kota150/Village-Command/main/docs/screenshots/overview.webp)
 
+## Personal briefing
+
+### Weekly agenda and event preparation
+
+Open **Agenda** with `/vc agenda` or `/vc week`. The seven days start today in local time. Click a day to focus it and click it again to see the week. Orange marks days with unanswered invitations or tentative replies. The cards filter the week by confirmed roles, invitations to decide and pinned events.
+
+Open an event to pin it or tick off repairs, consumables and travel. These checks belong to your character. They are manual reminders and do not broadcast your progress. **New event** uses the selected day. Leaders and officers can use **Copy next week** to start a fresh draft with the same details. Review the time and save to publish it. Attendance and signups stay with the original event.
+
+**Plan supplies** opens GuildHold with your linked GuildForge list, active item hunts and personal targets. If no list is linked, the active shopping list is used. No bank request is posted by opening the plan.
+
+### Event plans and supply conflicts
+
+Choose **Plan & check in** on an event or open `/vc briefing`. Set tank and healer targets to see the remaining gaps and whether the group has enough open spots. Targets are personal to your character and guild. They do not change anyone’s signup.
+
+**Link supplies** connects one of your three GuildForge lists to that event. Browsing events leaves the active shopping list alone. **Open list** switches GuildForge to the linked list. **Reset plan** clears only the local targets and link.
+
+If your hunts and crafting list both count the same stack, the briefing shows the amount you would be short after doing both. The briefing also opens GuildHold’s incoming deliveries and stock warnings.
+
+### Getting started
+
+Open **My briefing** on Overview or type `/vc briefing` or `/vc today`. Step through events, change your signup, see open spots and compare confirmed roles with the actual guild members in your party or raid. Click an online absentee to open a whisper. Leaders and officers can record the group with **Take attendance**.
+
+Active hunts share your bag stock in deadline order. If two bounties need three cloth each and you have four, the first shows ready and the second gets one. This estimate does not reserve or send items.
+
+Check your Village Points and priority rank, then open craft orders, the current shopping list or your bank duties from the same page. GuildForge and GuildHold provide those sections independently. Use **Refresh briefing** after changes in another window.
+
 ## A dashboard that shows how everyone's doing
 
 - **Class mix** as a beaded ring, and dot gauges for **who's online** and the **level-cap club**.

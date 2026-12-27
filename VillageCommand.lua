@@ -1945,6 +1945,41 @@ local function place(w,height,indent)
   cursor=cursor-height
   return w
 end
+factories.week=function()
+  local f=CreateFrame('Frame',nil,pageContent)
+  f:SetHeight(75); f.days={}
+  for i=1,7 do
+    local b=CreateFrame('Button',nil,f)
+    b:SetHeight(70); b.bg=b:CreateTexture(nil,'BACKGROUND'); b.bg:SetAllPoints()
+    b.edge=b:CreateTexture(nil,'ARTWORK'); b.edge:SetPoint('BOTTOMLEFT'); b.edge:SetPoint('BOTTOMRIGHT'); b.edge:SetHeight(3)
+    b.caption=fontString(b,'GameFontNormalSmall','CENTER'); b.caption:SetPoint('TOP',0,-6)
+    b.number=fontString(b,'GameFontNormalLarge','CENTER'); b.number:SetPoint('TOP',0,-22)
+    b.count=fontString(b,'GameFontHighlightSmall','CENTER'); b.count:SetPoint('BOTTOM',0,9)
+    addHighlight(b); f.days[i]=b
+  end
+  return f
+end
+function VC.weekStrip(days,selected,choose)
+  local f=acquire('week')
+  local width=(pageWidth-24)/7
+  for i,b in ipairs(f.days) do
+    local d=days[i]
+    local active=d.key==selected
+    b:ClearAllPoints(); b:SetWidth(width); b:SetPoint('TOPLEFT',(width+4)*(i-1),0)
+    b.bg:SetColorTexture(active and .11 or .13,active and .27 or .11,active and .25 or .08,.96)
+    if active then b.edge:SetColorTexture(.35,.9,.78,1)
+    elseif d.waiting>0 then b.edge:SetColorTexture(1,.59,.21,1)
+    elseif #d.entries>0 then b.edge:SetColorTexture(.42,.71,.99,1)
+    else b.edge:SetColorTexture(.4,.37,.28,.5) end
+    b.caption:SetText(date('%a',d.stamp))
+    b.number:SetText(date('%d',d.stamp))
+    local n=#d.entries
+    b.count:SetText(n==0 and '|cff888888—|r' or n..(n==1 and ' event' or ' events'))
+    b:SetScript('OnClick',function() choose(d.key) end)
+    setTip(b,date('%A, %b %d',d.stamp),n..' events   ·   '..d.waiting..' to decide')
+  end
+  place(f,76)
+end
 function VC.section(label,extra)
   local b=acquire('section')
   b.label:SetText(label); b.extra:SetText(extra or '')
@@ -2417,6 +2452,7 @@ end
 -- The overview is a dashboard: a different kind of graph for each question, and leaderboards that show
 -- how well everyone's doing.
 VC.pages.overview=function()
+  VC.briefLink()
   local s=VC.stats()
   local g=VC.guildData()
   local maxLevel=VC.maxLevel()
@@ -3888,7 +3924,7 @@ end
 function VC.open(tab)
   if not window then VC.makeWindow() end
   if tab then VillageCommandDB.ui.tab=tab end
-  window:Show()
+  window:Show(); window:Raise()
   VC.requestRoster()
   VC.readSoon(true)
   VC.update()
@@ -4018,7 +4054,7 @@ SlashCmdList.VILLAGECOMMAND=function(message)
   local command,arg=(message or ''):match('^%s*(%S*)%s*(.-)%s*$')
   command=(command or ''):lower()
   if not VillageCommandDB then return end
-  local pages={promos='promos',promotions='promos',promote='promos',checklist='promos',roster='roster',overview='overview',progress='progress',progression='progress',stats='stats',fun='stats',
+  local pages={agenda='agenda',week='agenda',briefing='briefing',today='briefing',promos='promos',promotions='promos',promote='promos',checklist='promos',roster='roster',overview='overview',progress='progress',progression='progress',stats='stats',fun='stats',
     forge='forge',professions='forge',prof='forge',bank='bank',events='events',event='events',raid='events',raids='events',calendar='events',
     bounties='bounties',bounty='bounties',board='bounties',vp='points',standings='points',loot='points'}
   if command=='' then VC.toggle()
@@ -4076,13 +4112,13 @@ SlashCmdList.VILLAGECOMMAND=function(message)
     VillageCommandDB.settings.quiet=not VillageCommandDB.settings.quiet
     log('Quiet mode '..(VillageCommandDB.settings.quiet and 'on' or 'off')..'.',true)
   else
-    log('/vc opens the window. Pages: /vc roster, events, bounties, points, progress, stats, forge, bank. /vc points help: Village Points commands. /vc recruits: the top recruiters (or /vc recruits Name). Also: online lists who\'s on; settings; minimap toggles the button; cancel stops a mass change; sync compares history with guildmates now; status shows what your rank can do and the sync counters; unblock retries actions the game blocked before; blocked lists what the game blocked this session; quiet toggles chat messages.',true)
+    log('/vc opens the window. Pages: /vc agenda, briefing, roster, events, bounties, points, progress, stats, forge, bank. /vc points help: Village Points commands. /vc recruits: the top recruiters (or /vc recruits Name). Also: online lists who\'s on; settings; minimap toggles the button; cancel stops a mass change; sync compares history with guildmates now; status shows what your rank can do and the sync counters; unblock retries actions the game blocked before; blocked lists what the game blocked this session; quiet toggles chat messages.',true)
   end
 end
 
 -- Events --------------------------------------------------------------------------------------------
 for _,event in ipairs({'PLAYER_LOGIN','PLAYER_ENTERING_WORLD','PLAYER_GUILD_UPDATE','GUILD_ROSTER_UPDATE','GUILD_RANKS_UPDATE','GUILD_MOTD','PLAYER_REGEN_ENABLED',
-  'ADDON_ACTION_FORBIDDEN','ADDON_ACTION_BLOCKED','CHAT_MSG_ADDON'}) do
+  'GROUP_ROSTER_UPDATE','BAG_UPDATE_DELAYED','ADDON_ACTION_FORBIDDEN','ADDON_ACTION_BLOCKED','CHAT_MSG_ADDON'}) do
   pcall(frame.RegisterEvent,frame,event)
 end
 -- Reads the roster the game already has. Don't wait for GUILD_ROSTER_UPDATE: the roster often arrives during
@@ -4154,6 +4190,9 @@ frame:SetScript('OnEvent',function(_,event,...)
     if VC.ilvlLogin then VC.ilvlLogin() end
     log('v'..VERSION..' loaded. Click the guild tabard on the minimap or type /vc to open.')
   elseif not VC.ready then return
+  elseif event=='GROUP_ROSTER_UPDATE' or event=='BAG_UPDATE_DELAYED' then
+    local tab=VillageCommandDB.ui.tab
+    if window and window:IsShown() and (tab=='briefing' or tab=='bounties' or tab=='agenda') then requestRedraw() end
   elseif event=='GUILD_ROSTER_UPDATE' or event=='PLAYER_GUILD_UPDATE' or event=='GUILD_RANKS_UPDATE' or event=='PLAYER_ENTERING_WORLD' then
     VC.readSoon()
   else

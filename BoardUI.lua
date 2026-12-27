@@ -114,6 +114,9 @@ function VC.drawEvent(ev)
   elseif not closed and ev.by~=VC.myId() then
     leader[#leader+1]={label='Whisper '..(ev.bn or 'leader'),func=function() whisper(ev.by) end}
   end
+  if not closed then
+    leader[#leader+1]={label='Plan & check in',func=function() VC.openBriefing(ev.id) end}
+  end
   if #leader>0 then VC.buttons(leader) end
 end
 VC.pages.events=function()
@@ -124,6 +127,7 @@ VC.pages.events=function()
   VC.buttons({
     {label='New event',disabled=not room,func=function() VC.openEventDialog() end,
       tip=room and 'Name, type, day and time, how many you need, and a note.' or ('You already have '..limit..' upcoming events.')},
+    {label='Weekly agenda',func=function() VC.selectTab('agenda') end},
     {label=db.pastEvents and 'Hide past events' or 'Show past events',func=function() db.pastEvents=not db.pastEvents; VC.requestRedraw() end},
   })
   if #upcoming==0 then
@@ -318,16 +322,17 @@ VC.makeDialog=dialog
 
 -- The day at midnight, `offset` days from today.
 local function dayStart(offset)
-  local t=date('*t',now()+(offset or 0)*DAY)
-  t.hour,t.min,t.sec=0,0,0
+  local t=date('*t',now())
+  t.day=t.day+(offset or 0)
+  t.hour,t.min,t.sec,t.isdst=0,0,0,nil
   return time(t)
 end
 local function atTime(day,hour,minute)
   local t=date('*t',day+12*3600)
-  t.hour,t.min,t.sec=hour,minute,0
+  t.hour,t.min,t.sec,t.isdst=hour,minute,0,nil
   return time(t)
 end
-function VC.openEventDialog(id)
+function VC.openEventDialog(id,defaultDay,copyWeek)
   local d=VC.eventDialog
   if not d then
     d=dialog('VillageCommandEventDialog',400,330)
@@ -382,12 +387,19 @@ function VC.openEventDialog(id)
   local ev=id and b and b.ev[id]
   if ev then
     local t=date('*t',ev.t)
-    local day=date('*t',ev.t); day.hour,day.min,day.sec=0,0,0
+    local day=date('*t',ev.t); day.hour,day.min,day.sec,day.isdst=0,0,0,nil
+    if copyWeek then day.day=day.day+7 end
     d.spec={id=ev.id,kind=ev.kind,day=time(day),hour=t.hour,minute=t.min}
     d.name:SetText(ev.title); d.size:SetText(ev.size>0 and tostring(ev.size) or ''); d.note:SetText(ev.note or '')
-    d.title:SetText('Edit event')
+    if copyWeek then d.spec.id=nil end
+    d.title:SetText(copyWeek and 'New event next week' or 'Edit event')
   else
     d.spec={kind='raid',day=dayStart(1),hour=20,minute=0}
+    if defaultDay then
+      local day=date('*t',defaultDay)
+      day.hour,day.min,day.sec,day.isdst=0,0,0,nil
+      d.spec.day=time(day)
+    end
     d.name:SetText(''); d.size:SetText(''); d.note:SetText('')
     d.title:SetText('New event')
   end

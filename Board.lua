@@ -377,6 +377,7 @@ function VC.saveBounty(spec)
   bo.note=cleanText(spec.note,NOTE_MAX)
   bo.u=math.max(now(),(bo.u or 0)+1)
   VC.sendBounty(bo)
+  if VC.huntsChanged then VC.huntsChanged() end
   VC.requestRedraw()
   return bo
 end
@@ -391,6 +392,7 @@ function VC.closeBounty(id,done,credit)
   bo.u=math.max(now(),(bo.u or 0)+1)
   if done then VC.bountyNews(bo) end
   VC.sendBounty(bo)
+  if VC.huntsChanged then VC.huntsChanged() end
   VC.requestRedraw()
   return true
 end
@@ -406,6 +408,7 @@ function VC.hunt(id,state)
   if bo.item and bo.item>0 then have=VC.itemCount(bo.item) end
   bo.cl[me]={n=myName(),st=state,have=have,u=math.max(now(),(old and old.u or 0)+1)}
   VC.sendClaims(bo,{me})
+  if VC.huntsChanged then VC.huntsChanged() end
   VC.requestRedraw()
   return true
 end
@@ -692,7 +695,10 @@ function VC.onBoardMessage(kind,rest,senderId)
     sy.received=sy.received+1
     local ok,did=pcall(MERGE[kind],rest or '',senderId)
     if not ok then sy.lastError=tostring(did)
-    elseif did then sy.merged=sy.merged+1; VC.requestRedraw() end
+    elseif did then
+      sy.merged=sy.merged+1; VC.requestRedraw()
+      if (kind=='Q' or kind=='C') and VC.huntsChanged then VC.huntsChanged() end
+    end
   elseif kind=='G' then
     sy.received=sy.received+1
     local version,theirs=(rest or ''):match('^([^|]*)|(.*)$')
@@ -721,6 +727,9 @@ function VC.pruneBoard()
   if not b then return end
   local cutoff=now()-KEEP_DAYS*DAY
   for id,ev in pairs(b.ev) do if ev.t<cutoff or (ev.x and ev.u<now()-SHARE_DAYS*DAY) then b.ev[id]=nil end end
+  for _,plans in pairs(VC.guildData().eventPlans or {}) do
+    for id in pairs(plans) do if not b.ev[id] then plans[id]=nil end end
+  end
   for id,bo in pairs(b.bo) do
     if not VC.bountyOpen(bo) and (bo.u<cutoff or (bo.st=='x' and bo.u<now()-SHARE_DAYS*DAY) or (bo.st=='o' and (bo.exp or 0)<now()-SHARE_DAYS*DAY)) then b.bo[id]=nil end
   end

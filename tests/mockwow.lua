@@ -5,6 +5,7 @@ frames={}
 local function newObj(kind,name,parent)
   local o={__scripts={},__kind=kind,__name=name,__shown=true,__text='',__parent=parent,__checked=false,__scroll=0,__attrs={},__protected=false}
   return setmetatable(o,{__index=function(t,k)
+    if k=='TitleText' or k=='Instructions' or k=='ScrollBar' then return nil end
     if k=='SetScript' then return function(self,ev,fn) self.__scripts[ev]=fn end end
     if k=='HookScript' then return function(self,ev,fn)
       local old=self.__scripts[ev]

@@ -8,6 +8,32 @@ Built for **WoW Forever**, and also works on **Classic Era** and **Retail**.
 
 ![The Overview dashboard: class mix ring, online and level-cap gauges, the week's climbers on a podium and the race to the cap](docs/screenshots/overview.webp)
 
+## Personal briefing
+
+### Weekly agenda and event preparation
+
+Open **Agenda** with `/vc agenda` or `/vc week`. The seven days start today in local time. Click a day to focus it and click it again to see the week. Orange marks days with unanswered invitations or tentative replies. The cards filter the week by confirmed roles, invitations to decide and pinned events.
+
+Open an event to pin it or tick off repairs, consumables and travel. These checks belong to your character. They are manual reminders and do not broadcast your progress. **New event** uses the selected day. Leaders and officers can use **Copy next week** to start a fresh draft with the same details. Review the time and save to publish it. Attendance and signups stay with the original event.
+
+**Plan supplies** opens GuildHold with your linked GuildForge list, active item hunts and personal targets. If no list is linked, the active shopping list is used. No bank request is posted by opening the plan.
+
+### Event plans and supply conflicts
+
+Choose **Plan & check in** on an event or open `/vc briefing`. Set tank and healer targets to see the remaining gaps and whether the group has enough open spots. Targets are personal to your character and guild. They do not change anyone’s signup.
+
+**Link supplies** connects one of your three GuildForge lists to that event. Browsing events leaves the active shopping list alone. **Open list** switches GuildForge to the linked list. **Reset plan** clears only the local targets and link.
+
+If your hunts and crafting list both count the same stack, the briefing shows the amount you would be short after doing both. The briefing also opens GuildHold’s incoming deliveries and stock warnings.
+
+### Getting started
+
+Open **My briefing** on Overview or type `/vc briefing` or `/vc today`. Step through events, change your signup, see open spots and compare confirmed roles with the actual guild members in your party or raid. Click an online absentee to open a whisper. Leaders and officers can record the group with **Take attendance**.
+
+Active hunts share your bag stock in deadline order. If two bounties need three cloth each and you have four, the first shows ready and the second gets one. This estimate does not reserve or send items.
+
+Check your Village Points and priority rank, then open craft orders, the current shopping list or your bank duties from the same page. GuildForge and GuildHold provide those sections independently. Use **Refresh briefing** after changes in another window.
+
 ## Features
 
 ### Overview: a dashboard
@@ -149,7 +175,7 @@ The **GuildForge** and **GuildHold** buttons at the top of the window open those
 | Command | What it does |
 | --- | --- |
 | `/vc` | Open or close the window (also `/village`, `/villagecommand`) |
-| `/vc roster`, `events`, `bounties`, `points`, `promotions`, `progress`, `stats`, `forge`, `bank` | Open a page |
+| `/vc agenda`, `/vc briefing`, `/vc roster`, `events`, `bounties`, `points`, `promotions`, `progress`, `stats`, `forge`, `bank` | Open a page |
 | `/vc points me` (or a name) | Your Village Points, Loot Points, priority and place |
 | `/vc points award Name [item] [cost]` | Officers: charge Loot Points for an item (shift-click it in; the cost is suggested) |
 | `/vc points add Name 10 reason` | Officers: add (or with `-10`, take away) Village Points |
@@ -203,6 +229,8 @@ Get it from [CurseForge](https://www.curseforge.com/projects/1792191) or the Cur
 The addon folder must be named `VillageCommand`. Copy or link this repository into `Interface/AddOns/VillageCommand`.
 
 ## Tests
+
+Run `python tests/suite.py` with lupa installed and GuildForge and GuildBankToons checked out alongside this repository to test all three together.
 
 `tests/run_tests.py` runs the addon in a stand-in WoW environment with a simulated guild (WoW's Lua 5.1, through lupa): loading, every page, filters, mass promote / demote / set rank, mass notes, progression tracking, the GuildForge and GuildHold pages, WoW Forever names, and a whole raid night of Village Points (six clients, a disconnect, a tampered report, loot, decay, catch-up), recruits read from the guild event log and shared, item levels worked out and shared, checked against the Discord companion's numbers.
 
